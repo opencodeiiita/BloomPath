@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <circle cx="512" cy="512" r="480" fill="#F8FAF9" stroke="#0F4C3A" stroke-width="24"/>
+  <circle cx="512" cy="512" r="428" fill="none" stroke="#14B8A6" stroke-width="6" stroke-dasharray="14 12"/>
+  <circle cx="512" cy="512" r="356" fill="#E6F4F1"/>
+  <path d="M 512 690 L 512 410" stroke="#0F4C3A" stroke-width="28" stroke-linecap="round"/>
+  <path d="M 504 532 C 378 532, 342 438, 378 372 C 446 366, 504 426, 504 532 Z" fill="#14B8A6"/>
+  <path d="M 520 468 C 646 468, 682 374, 646 308 C 578 302, 520 362, 520 468 Z" fill="#0F4C3A"/>
+  <circle cx="512" cy="284" r="22" fill="#14B8A6"/>
+  <text x="512" y="772" font-family="Inter, Arial, sans-serif" font-size="38" font-weight="700" fill="#0F4C3A" text-anchor="middle" letter-spacing="8">MILESTONE</text>
+</svg>
