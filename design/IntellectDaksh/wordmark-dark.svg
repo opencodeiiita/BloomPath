@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 320" width="1024" height="320">
+  <rect width="1024" height="320" rx="28" fill="#0F172A"/>
+  <g transform="translate(68, 56) scale(0.205)">
+    <circle cx="512" cy="512" r="440" fill="#134E4A"/>
+    <path d="M 512 768 C 512 640, 444 590, 512 492 C 562 420, 520 356, 512 316" fill="none" stroke="#99F6E4" stroke-width="44" stroke-linecap="round"/>
+    <path d="M 504 548 C 362 548, 316 440, 356 364 C 432 356, 504 426, 504 548 Z" fill="#14B8A6"/>
+    <path d="M 520 456 C 656 456, 704 352, 666 278 C 590 270, 520 338, 520 456 Z" fill="#FFFFFF"/>
+  </g>
+  <text x="312" y="168" font-family="Georgia, serif" font-size="88" font-weight="700" fill="#F8FAF9" letter-spacing="-1">Bloom<tspan fill="#14B8A6">Path</tspan></text>
+  <text x="316" y="220" font-family="Inter, Arial, sans-serif" font-size="26" fill="#94A3B8" letter-spacing="0.5">Calm steps toward lasting habits.</text>
+</svg>
