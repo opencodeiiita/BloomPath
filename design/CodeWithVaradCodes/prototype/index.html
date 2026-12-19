@@ -1,0 +1,566 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#e9f0ec">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0a1512">
+<meta name="color-scheme" content="light dark">
+<title>BloomPath — Issue #24 Design Prototype</title>
+<style>
+/* ============ Picker (verbatim from prototype/PICKER.md — do not restyle) ============ */
+.proto-picker{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:2147483647;display:flex;align-items:center;gap:2px;padding:4px;border-radius:999px;background:rgba(10,10,10,.82);-webkit-backdrop-filter:blur(12px) saturate(1.4);backdrop-filter:blur(12px) saturate(1.4);box-shadow:0 0 0 1px rgba(255,255,255,.08) inset,0 8px 24px rgba(0,0,0,.24),0 2px 6px rgba(0,0,0,.12);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:13px;line-height:1;-webkit-font-smoothing:antialiased;user-select:none;-webkit-user-select:none}
+.proto-picker-highlight{position:absolute;top:4px;left:0;height:28px;border-radius:999px;background:rgba(255,255,255,.12)}
+.proto-picker[data-ready] .proto-picker-highlight{transition:transform 250ms cubic-bezier(.23,1,.32,1),width 250ms cubic-bezier(.23,1,.32,1)}
+@media (prefers-reduced-motion:reduce){.proto-picker[data-ready] .proto-picker-highlight{transition:none}}
+.proto-picker-item{position:relative;display:flex;align-items:center;height:28px;padding:0 12px;border:0;border-radius:999px;background:transparent;color:rgba(255,255,255,.55);font:inherit;cursor:pointer;transition:color 150ms ease-out,transform 160ms cubic-bezier(.23,1,.32,1)}
+@media (hover:hover) and (pointer:fine){.proto-picker-item:hover{color:rgba(255,255,255,.85)}}
+.proto-picker-item:active{transform:scale(.97)}
+.proto-picker-item:focus-visible{outline:2px solid rgba(255,255,255,.4);outline-offset:2px}
+.proto-picker-item[data-active]{color:#fff}
+.proto-picker-divider{width:1px;height:16px;margin:0 4px;background:rgba(255,255,255,.12)}
+.proto-picker-replay{padding:0 10px;font-size:14px}
+.proto-picker[data-position="top"]{bottom:auto;top:24px}
+
+/* ============ BloomPath tokens (see ../tokens.md) ============ */
+:root{
+  --ease-out:cubic-bezier(.23,1,.32,1); --ease-drawer:cubic-bezier(.32,.72,0,1);
+  --font:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+}
+*{box-sizing:border-box} html{scroll-behavior:smooth;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;overscroll-behavior:none}
+button,a,[role=button]{touch-action:manipulation}
+button,[role=button]{-webkit-touch-callout:none}
+input,textarea,select{font-size:16px}
+body{margin:0;font-family:var(--font);background:#e9f0ec;color:#0f172a;-webkit-font-smoothing:antialiased}
+button{font-family:inherit;cursor:pointer}
+button:active{transform:scale(.97)}
+button, .taskcard, .switch, .seg button{transition:transform 160ms var(--ease-out)}
+:focus-visible{outline:2px solid #0f4c3a;outline-offset:2px}
+
+.pagehead{max-width:1180px;margin:0 auto;padding:44px 24px 8px}
+.eyebrow{font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#0f4c3a}
+.pagehead h1{font-size:40px;letter-spacing:-.03em;line-height:1.08;margin:8px 0 10px}
+.pagehead p{font-size:16px;line-height:1.55;color:#3d4a43;max-width:760px;margin:0 0 14px}
+.keys{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 4px}
+.keys span{background:#fff;border:1px solid #d7e2db;border-radius:999px;padding:7px 12px;font-size:13px}
+.keys b{background:#0f172a;color:#fff;border-radius:6px;padding:1px 7px;font-size:12px}
+.dirtable{width:100%;border-collapse:collapse;background:#fff;border:1px solid #d7e2db;border-radius:16px;overflow:hidden;font-size:14px;margin-top:18px}
+.dirtable th,.dirtable td{padding:12px 14px;text-align:left;border-bottom:1px solid #e5eee8;vertical-align:top}
+.dirtable th{background:#f4f8f5;font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+main{max-width:1180px;margin:0 auto;padding:28px 24px 120px}
+section{margin-top:44px} section>h2{font-size:26px;letter-spacing:-.02em;margin:0 0 6px}
+section>.sub{color:#3d4a43;line-height:1.55;max-width:760px;margin:0 0 20px}
+.stageWrap{display:flex;justify-content:center;padding:8px 0 4px}
+.device{background:#101613;border-radius:56px;padding:11px;box-shadow:0 24px 60px rgba(15,76,58,.22),0 4px 16px rgba(15,23,42,.18);width:412px;max-width:100%}
+.grid{display:flex;flex-wrap:wrap;gap:28px;justify-content:center}
+.figLabel{text-align:center;font-size:13px;font-weight:600;color:#33463c;margin:10px 0 0}
+.figLabel small{display:block;font-weight:400;color:#728278;margin-top:2px}
+
+/* Phone screen + M3 colour roles */
+.phone{--bg:#f8faf9;--surface:#ffffff;--surface2:#eef5f1;--on:#0f172a;--on2:#4b5a52;--on3:#718178;
+  --primary:#0f4c3a;--onPrimary:#ffffff;--primaryContainer:#cdeee3;--onPrimaryContainer:#07301f;
+  --secondary:#0e7c6e;--secondaryContainer:#d3f0e8;--onSecondaryContainer:#043f38;
+  --outline:#c9d8d0;--outlineStrong:#9db4a7;--error:#b3261e;--errorContainer:#f9dedc;--onErrorContainer:#410e0b;
+  --warnContainer:#fdeeda;--onWarnContainer:#5b3a05;--amber:#e8830c;--gold:#f5b53f;--track:#dde9e2;
+  position:relative;width:390px;height:844px;overflow:hidden;background:var(--bg);color:var(--on);
+  border-radius:44px;display:flex;flex-direction:column;font-size:16px}
+.phone[data-theme="dark"]{--bg:#0a1512;--surface:#13211b;--surface2:#1a2c24;--on:#e9f4ee;--on2:#b7cbc0;--on3:#8fa79a;
+  --primary:#8fe6cd;--onPrimary:#04382a;--primaryContainer:#155e4a;--onPrimaryContainer:#c9f5e6;
+  --secondary:#7fd8cf;--secondaryContainer:#14544e;--onSecondaryContainer:#c7f7ef;
+  --outline:#2c4438;--outlineStrong:#456354;--error:#ffb59d;--errorContainer:#5f2c21;--onErrorContainer:#ffd9cb;
+  --warnContainer:#4a3410;--onWarnContainer:#ffe2ad;--track:#244032}
+.phone.flat{border-radius:0;box-shadow:none}
+.phone.tall{height:1560px}
+.ob-ic svg{width:44px;height:44px}
+@media (max-width:430px){.phone{width:100%}.device{width:100%;border-radius:32px}}
+.statusbar{height:44px;flex:0 0 44px;display:flex;align-items:flex-end;justify-content:space-between;padding:0 26px 6px;font-size:14px;font-weight:600}
+.statusbar .dots{display:flex;gap:5px;align-items:center}
+.statusbar .dots i{display:block;background:currentColor;border-radius:99px}
+.screen{flex:1;overflow:hidden;display:flex;flex-direction:column;padding:0 20px}
+.scroll{flex:1;overflow:hidden}
+h1.disp{font-size:32px;line-height:1.15;letter-spacing:-.02em;margin:0 0 8px;font-weight:650}
+h2.title{font-size:24px;line-height:1.25;letter-spacing:-.015em;margin:0 0 6px;font-weight:650}
+.sub2{font-size:15px;line-height:1.5;color:var(--on2);margin:0 0 16px}
+.eyebrow2{font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--secondary)}
+.btn{border:0;border-radius:999px;min-height:52px;padding:0 22px;font-size:16px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn-fill{background:var(--primary);color:var(--onPrimary)}
+.btn-tonal{background:var(--secondaryContainer);color:var(--onSecondaryContainer)}
+.btn-text{background:transparent;color:var(--primary)}
+.btn-block{width:100%}
+.btn:active{transform:scale(.97)}
+.field{margin-bottom:14px}
+.field label{display:block;font-size:13px;font-weight:600;margin-bottom:6px;color:var(--on2)}
+.input{min-height:56px;border-radius:16px;border:1px solid var(--outlineStrong);background:var(--surface);display:flex;align-items:center;gap:10px;padding:0 16px;font-size:16px;color:var(--on)}
+.input.ph{color:var(--on3)}
+.field:focus-within .input{border-color:var(--primary);box-shadow:0 0 0 2px var(--primaryContainer)}
+.chiprow{display:flex;gap:8px;flex-wrap:wrap}
+.chip{min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--outlineStrong);background:transparent;color:var(--on2);font-size:14px;font-weight:550;display:inline-flex;align-items:center;gap:6px}
+.chip.sel{background:var(--secondaryContainer);color:var(--onSecondaryContainer);border-color:transparent;font-weight:650}
+.pill{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 12px;border-radius:999px;font-size:13px;font-weight:650}
+.pill-streak{background:var(--warnContainer);color:var(--onWarnContainer)}
+.pill-quota{background:var(--primaryContainer);color:var(--onPrimaryContainer)}
+.pill-soft{background:var(--surface2);color:var(--on2)}
+.card{background:var(--surface);border:1px solid var(--outline);border-radius:20px;padding:16px}
+.seg{display:flex;background:var(--surface2);border-radius:999px;padding:4px;gap:2px}
+.seg button{flex:1;border:0;background:transparent;color:var(--on2);min-height:48px;border-radius:999px;font-size:14px;font-weight:600}
+.seg button[aria-selected="true"]{background:var(--surface);color:var(--on);box-shadow:0 1px 4px rgba(15,23,42,.14)}
+.bottomnav{flex:0 0 auto;display:flex;padding:10px 8px 22px;background:color-mix(in srgb,var(--bg) 84%,transparent);-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5);border-top:1px solid var(--outline)}
+.bottomnav button{flex:1;border:0;background:transparent;color:var(--on2);font-size:11px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:3px;padding:2px 0}
+.bottomnav .ic{width:56px;height:30px;border-radius:999px;display:flex;align-items:center;justify-content:center}
+.bottomnav button.act{color:var(--on)} .bottomnav button.act .ic{background:var(--primaryContainer);color:var(--onPrimaryContainer)}
+svg.icn{width:22px;height:22px;flex:0 0 auto}
+svg.icn.sm{width:16px;height:16px}
+
+/* TaskCard */
+.taskcard{display:flex;gap:12px;align-items:flex-start;background:var(--surface);border:1px solid var(--outline);border-radius:20px;padding:16px;text-align:left;width:100%;color:var(--on)}
+.taskcard + .taskcard{margin-top:12px}
+.check{width:28px;height:28px;border-radius:50%;border:2px solid var(--outlineStrong);flex:0 0 28px;display:flex;align-items:center;justify-content:center;color:#fff;margin-top:1px;background:transparent}
+.taskcard.done .check{background:var(--primary);border-color:var(--primary)}
+.taskcard.done .tt{text-decoration:line-through;color:var(--on3)}
+.taskcard.skipped{opacity:.72;background:var(--surface2)}
+.taskcard.skipped .check{border-color:var(--outlineStrong);color:var(--on3)}
+.tt{font-size:16px;font-weight:650;line-height:1.35}
+.td{font-size:14px;line-height:1.45;color:var(--on2);margin-top:3px;overflow-wrap:break-word}
+.meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;align-items:center}
+.mchip{display:inline-flex;gap:5px;align-items:center;background:var(--surface2);color:var(--on2);border-radius:999px;padding:4px 10px;font-size:12px;font-weight:600}
+.mchip.cat{background:var(--secondaryContainer);color:var(--onSecondaryContainer)}
+.progress{height:8px;border-radius:99px;background:var(--track);overflow:hidden}
+.progress i{display:block;height:100%;background:var(--primary);border-radius:99px}
+
+/* Variant axes on the hero piece */
+.phone[data-variant="editorial"] .taskcard{background:transparent;border:0;border-bottom:1px solid var(--outline);border-radius:0;padding:18px 2px}
+.phone[data-variant="editorial"] .tt{font-size:20px;letter-spacing:-.015em}
+.phone[data-variant="editorial"] .taskcard.done .tt{text-decoration:none;color:var(--on3)}
+.phone[data-variant="editorial"] .taskcard.done{opacity:.78}
+.pill{white-space:nowrap}
+.phone[data-variant="editorial"] .greet{font-size:34px}
+.phone[data-variant="tactile"] .taskcard{border:0;border-radius:24px;box-shadow:0 10px 24px rgba(15,76,58,.14);padding:18px}
+.phone[data-variant="tactile"] .taskcard:nth-child(3){background:var(--primaryContainer)}
+.phone[data-variant="tactile"] .chip.sel{background:var(--primary);color:var(--onPrimary)}
+
+/* Banners, switch, rows */
+.banner{display:flex;gap:12px;align-items:flex-start;border-radius:16px;padding:14px 16px;font-size:14px;line-height:1.45}
+.banner b{display:block;font-size:15px}
+.banner.err{background:var(--errorContainer);color:var(--onErrorContainer)}
+.banner.off{background:var(--warnContainer);color:var(--onWarnContainer)}
+.banner .btn{min-height:36px;padding:0 14px;font-size:14px;background:transparent;border:1px solid currentColor;color:inherit;margin-left:auto;flex:0 0 auto}
+.switch{width:52px;height:32px;border-radius:999px;border:2px solid var(--outlineStrong);background:var(--surface2);position:relative;flex:0 0 52px;padding:0}
+.switch::after{content:"";position:absolute;top:50%;left:5px;width:16px;height:16px;border-radius:50%;background:var(--on3);transform:translateY(-50%);transition:transform 200ms var(--ease-out),background 200ms var(--ease-out)}
+.switch[aria-checked="true"]{background:var(--primary);border-color:var(--primary)}
+.switch[aria-checked="true"]::after{transform:translate(20px,-50%);background:var(--onPrimary);width:20px;height:20px}
+.rowitem{display:flex;align-items:center;gap:14px;padding:12px 4px;border-bottom:1px solid var(--outline)}
+.rowitem .grow{flex:1;min-width:0}
+.avatar{width:56px;height:56px;border-radius:50%;background:var(--primary);color:var(--onPrimary);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:19px;flex:0 0 56px}
+
+/* Splash / loader / timeline / progress bits */
+.splashbg{background:linear-gradient(160deg,#0f4c3a,#0e7c6e 55%,#14b8a6);color:#eafff8}
+.phone[data-theme="dark"] .splashbg{background:linear-gradient(160deg,#06231b,#0b3d31 60%,#0d5c4f)}
+.phone:has(>.screen.splashbg){background:linear-gradient(160deg,#0f4c3a,#0e7c6e 55%,#14b8a6);color:#eafff8}
+.phone[data-theme="dark"]:has(>.screen.splashbg){background:linear-gradient(160deg,#06231b,#0b3d31 60%,#0d5c4f)}
+.breath{width:150px;height:150px;border-radius:50%;margin:26px auto;background:radial-gradient(circle at 35% 30%,#7fe3d2,#14b8a6 60%,#0e7c6e);animation:breathe 4s cubic-bezier(.45,0,.55,1) infinite alternate;box-shadow:0 0 0 18px rgba(20,184,166,.13),0 0 0 38px rgba(20,184,166,.07)}
+@keyframes breathe{from{transform:scale(.82);opacity:.85}to{transform:scale(1.08);opacity:1}}
+.tick{display:flex;gap:12px;align-items:center;padding:11px 0;font-size:15px;color:var(--on2)}
+.tick .tk{width:26px;height:26px;border-radius:50%;border:2px solid var(--outlineStrong);display:flex;align-items:center;justify-content:center;color:var(--onPrimary);flex:0 0 26px}
+.tick.done{color:var(--on)} .tick.done .tk{background:var(--primary);border-color:var(--primary)}
+.tline{position:relative;margin-left:11px;padding-left:34px;border-left:2px solid var(--outline)}
+.tnode{position:absolute;left:-43px;top:3px;width:14px;height:14px;border-radius:50%;background:var(--surface);border:3px solid var(--primary)}
+.tnode.mut{border-color:var(--outlineStrong)}
+.bars{display:flex;align-items:flex-end;gap:10px;height:96px;padding-top:8px}
+.bars .col{flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;height:100%;justify-content:flex-end}
+.bars .bar{width:100%;max-width:34px;border-radius:9px 9px 4px 4px;background:var(--secondaryContainer)}
+.bars .bar.top{background:var(--primary)}
+.heat{display:grid;grid-template-columns:repeat(14,1fr);gap:5px}
+.heat i{aspect-ratio:1;border-radius:4px;background:var(--track)}
+.heat i.l1{background:#bfe6d7}.heat i.l2{background:#6fc9ae}.heat i.l3{background:#2a9d84}.heat i.l4{background:#0f4c3a}
+.badgeMedal{width:64px;height:64px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:var(--primaryContainer);color:var(--onPrimaryContainer);font-size:9px;font-weight:700;text-align:center;padding:6px}
+.badgeMedal.locked{background:var(--surface2);color:var(--on3)}
+.modal{position:absolute;inset:0;background:rgba(6,24,18,.45);display:flex;align-items:center;justify-content:center;padding:22px;opacity:0;pointer-events:none;transition:opacity 220ms var(--ease-out)}
+.modal.open{opacity:1;pointer-events:auto}
+.modal .box{background:var(--surface);color:var(--on);border-radius:24px;padding:22px;width:100%;transform:scale(.95);opacity:0;transition:transform 220ms var(--ease-out),opacity 220ms var(--ease-out)}
+.modal.open .box{transform:scale(1);opacity:1}
+.ba{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+.ba .side{border-radius:16px;padding:12px;font-size:13px;line-height:1.45}
+.ba .before{background:var(--errorContainer);color:var(--onErrorContainer)}
+.ba .after{background:var(--primaryContainer);color:var(--onPrimaryContainer)}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important}
+  .modal .box{transform:none;transition:opacity 120ms ease-out}
+  .breath{animation:none;transform:none}
+}
+/* Export mode: single exact 390x844 screen (for PNG capture) */
+body.export{background:#fff}
+body.export .pagehead,body.export main,body.export .proto-picker{display:none!important}
+body.export #exportStage{display:block!important}
+body.export .phone{border-radius:0!important}
+#exportStage{display:none}
+</style>
+</head>
+<body>
+
+<header class="pagehead">
+  <div class="eyebrow">BloomPath · Issue #24 · Material 3 · 390px</div>
+  <h1>Design every BloomPath screen</h1>
+  <p>A working prototype of the complete mobile interface: a picker to compare three directions for the highest‑leverage piece (Today + TaskCard), the winning direction applied to all 12 screens in Light &amp; Dark, and a components page. Built from the existing BloomPath brand (emerald/teal/cream/slate, Inter) and real plan content such as the “2‑Week Circadian Sleep Reset” template.</p>
+  <div class="keys">
+    <span><b>1</b> <b>2</b> <b>3</b> switch variant</span>
+    <span><b>←</b> <b>→</b> flip variants</span>
+    <span><b>R</b> replay entrance</span>
+    <span>Click tasks, tabs, switches &amp; “Adapt task” — everything here responds</span>
+  </div>
+  <table class="dirtable">
+    <tr><th>#</th><th>Variant</th><th>Axis (what genuinely differs)</th><th>When it wins</th><th>Its cost</th></tr>
+    <tr><td>1</td><td><b>Quiet Garden</b></td><td>Restraint — whitespace, hairline borders, no shadows</td><td>Daily check‑offs, repeated 100+ times/day; calm + fast</td><td>Least memorable at first glance</td></tr>
+    <tr><td>2</td><td><b>Editorial Bloom</b></td><td>Typography‑led — large tight type, divider rows, no cards</td><td>When the moment deserves weight and a slower read</td><td>Eats vertical space; fewer tasks above the fold</td></tr>
+    <tr><td>3</td><td><b>Tactile Petal</b></td><td>Density + filled tinted cards, soft shadows, playful pills</td><td>Short sessions where energy matters most</td><td>Busier; can feel gamified around sleep/health</td></tr>
+  </table>
+  <p style="font-size:13px;margin-top:10px">Final for Home: <b>Editorial Bloom</b> — large tight type and divider rows instead of cards, so the greeting and today’s tasks read at a glance in a tired 3 AM moment. The inner screens keep the quieter bordered-card system on the same tokens. Flip the picker above to compare all three.</p>
+</header>
+
+<main>
+  <section id="hero">
+    <h2>Hero piece — Home / Today</h2>
+    <p class="sub">One variant at a time, full size, in realistic context. Use the pill at the bottom of the screen (or keys 1–3). Tapping a task’s circle completes / reopens it.</p>
+    <div class="stageWrap"><div class="device"><div id="stage"></div></div></div>
+  </section>
+
+  <section id="components">
+    <h2>Components</h2>
+    <p class="sub">TaskCard in pending / completed / skipped, category chips, streak‑flame pill, quota badge, error + offline banners, buttons, segmented control, switches and the bottom navigation bar — in Light and Dark.</p>
+    <div class="grid" id="componentsMount"></div>
+  </section>
+
+  <section id="screens">
+    <h2>All 12 screens — Light &amp; Dark (390 × 844)</h2>
+    <p class="sub">Splash · Onboarding (3 steps) · Login/Signup · Home · Explore · AI Breathing Loader · Roadmap · My Pathways · Task Detail + Adapt · Progress · Reminders · Profile &amp; Settings — each frame in both themes, using the promoted Quiet Garden direction.</p>
+    <div class="grid" id="screensMount"></div>
+  </section>
+</main>
+
+<div id="exportStage"></div>
+
+<nav class="proto-picker" aria-label="Prototype variants">
+  <span class="proto-picker-highlight" aria-hidden="true"></span>
+  <button class="proto-picker-item" data-active aria-current="true">Editorial</button>
+  <button class="proto-picker-item">Quiet</button>
+  <button class="proto-picker-item">Tactile</button>
+  <span class="proto-picker-divider" aria-hidden="true"></span>
+  <button class="proto-picker-item proto-picker-replay" aria-label="Replay animation (R)">↻</button>
+</nav>
+
+<script>
+/* ---------- inline SVG icons (stroke, 24 grid) ---------- */
+const P={
+home:'M3 11.2 12 3l9 8.2M5.5 9.8V21h13V9.8M9.5 21v-6h5v6',
+compass:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM15.5 8.5l-2 5-5 2 2-5z',
+leaf:'M5 19C5 10 11 4.5 20 4c.5 9-5 15-14 15M5 19c0-6 3-10 8-12',
+route:'M6 19a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM18 13a4 4 0 1 0 0-8 4 4 0 0 0 0 8ZM6 15v2m12-8v0M6 11c6 0 6 2 12 2',
+chart:'M4 20V10m6 10V4m6 16v-8m4 8H2',
+user:'M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 9c1.7-3.6 4.2-5 7-5s5.3 1.4 7 5',
+check:'M4.5 12.5 10 18 19.5 6.5',
+clock:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Zm0-13v5l3.5 2',
+flame:'M12 3s5 4.2 5 9a5 5 0 0 1-10 0c0-2 1.2-3.6 1.2-3.6S9.4 9.8 10.5 10C10.3 7 12 3 12 3Z',
+shield:'M12 3l7 3v5c0 5-3.2 8.4-7 10-3.8-1.6-7-5-7-10V6zM9 12l2 2 4-4.5',
+bell:'M6 16v-5a6 6 0 0 1 12 0v5l1.5 3h-15Zm4 5a2.2 2.2 0 0 0 4 0',
+chev:'m9 5 7 7-7 7', chevD:'m5 9 7 7 7-7',
+spark:'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8Zm6 9 .9 2.6L21.5 16l-2.6.9L18 19.5l-.9-2.6L14.5 16l2.6-1.4Z',
+moon:'M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5Z',
+sun:'M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10Zm0-15v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4',
+search:'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm10 2-4.3-4.3',
+x:'M6 6l12 12M18 6 6 18',
+cal:'M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v11A2.5 2.5 0 0 1 17.5 20h-11A2.5 2.5 0 0 1 4 17.5Zm0 5h16M8 2v4m8-4v4',
+lock:'M6 11h12v10H6zM9 11V8a3 3 0 0 1 6 0v3',
+gift:'M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7s-4 .3-4-2.2C8 3 12 3.6 12 7Zm0 0s4 .3 4-2.2C16 3 12 3.6 12 7Z',
+alert:'M12 3 2.5 20h19ZM12 10v4m0 3.5v.5',
+wifiOff:'M3 3l18 18M5 10.5a11 11 0 0 1 4-.6M12 4c2.9 0 5.7.8 8 2.2M8.5 13.5a6 6 0 0 1 5-.7M12 20h.01M2.5 8A15 15 0 0 1 8 5.3',
+gear:'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm7.4-3a7.4 7.4 0 0 0 0-1.2l2-1.5-2-3.4-2.3 1a7.5 7.5 0 0 0-2-1.2L14.7 3h-5l-.4 2.7a7.5 7.5 0 0 0-2 1.2l-2.3-1-2 3.4 2 1.5a7.4 7.4 0 0 0 0 1.2l-2 1.5 2 3.4 2.3-1a7.5 7.5 0 0 0 2 1.2l.4 2.7h5l.4-2.7a7.5 7.5 0 0 0 2-1.2l2.3 1 2-3.4Z'
+};
+const ic=(n,cls='')=>`<svg class="icn ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${P[n]}"/></svg>`;
+const petalLogo=(s=64)=>`<svg width="${s}" height="${s}" viewBox="0 0 64 64" aria-hidden="true">${[0,72,144,216,288].map((a,i)=>`<ellipse cx="32" cy="17" rx="8.5" ry="14" fill="${i%2?'#7fe3d2':'#2fbfa9'}" opacity="${i===4?'.75':'1'}" transform="rotate(${a} 32 32)"/>`).join('')}<circle cx="32" cy="32" r="5" fill="#fff"/></svg>`;
+
+const statusbar=()=>`<div class="statusbar"><span>9:41</span><span class="dots"><i style="width:4px;height:4px"></i><i style="width:4px;height:4px"></i><i style="width:4px;height:4px"></i><i style="width:16px;height:8px;border-radius:3px"></i></span></div>`;
+const bottomNav=(act)=>{const items=[['home','home','Today'],['compass','compass','Explore'],['route','route','Pathways'],['chart','chart','Progress'],['user','user','Profile']];
+  return `<nav class="bottomnav" aria-label="Primary">${items.map(([k,l])=>`<button class="${k===act?'act':''}" ${k===act?'aria-current="page"':''}><span class="ic">${ic(l)}</span>${items.find(i=>i[0]===k)[2]}</button>`).join('')}</nav>`;};
+const phone=(inner,theme='light',extra='')=>`<div class="phone ${extra}" data-theme="${theme}">${statusbar()}${inner}</div>`;
+
+function taskCard(t,state='pending'){
+  const icon=state==='done'?ic('check','sm'):state==='skipped'?ic('x','sm'):'';
+  return `<button class="taskcard ${state==='done'?'done':state==='skipped'?'skipped':''}" data-action="toggle-task" aria-pressed="${state==='done'}">
+    <span class="check">${icon}</span>
+    <span style="flex:1;min-width:0;text-align:left">
+      <span class="tt" style="display:block">${t.title}</span>
+      ${t.desc?`<span class="td" style="display:block">${t.desc}</span>`:''}
+      <span class="meta">
+        <span class="mchip cat">${t.cat}</span>
+        <span class="mchip">${ic('clock','sm')} ${t.dur}</span>
+        <span class="mchip">${t.time}</span>
+        ${state==='skipped'?'<span class="mchip">Skipped · busy afternoon</span>':''}
+      </span></span></button>`;
+}
+const TASKS=[
+ {title:'10‑minute morning sunlight',desc:'Step outside or sit by an open window within 30 minutes of waking.',cat:'Sleep',dur:'10 min',time:'08:00'},
+ {title:'Glass of water, then daylight',desc:'Drink water and get outside before your phone gets you.',cat:'Morning',dur:'11 min',time:'07:30'},
+ {title:'Afternoon caffeine cutoff',desc:'Switch to water or herbal tea after 2:00 PM.',cat:'Sleep',dur:'5 min',time:'14:00'}
+];
+
+/* ---------- 12 screens (each returns inner HTML below status bar) ---------- */
+const SCREENS=[
+ ['01 · Splash',history=>`<div class="screen splashbg" style="align-items:center;justify-content:center;text-align:center;padding-bottom:60px">
+   ${petalLogo(84)}
+   <div style="font-size:36px;font-weight:700;letter-spacing:-.02em;margin-top:18px">BloomPath</div>
+   <p style="opacity:.85;font-size:16px;margin:8px 0 0">Small steps, blooming daily.</p>
+   <div style="display:flex;gap:7px;margin-top:34px">${[0,1,2].map(i=>`<span style="width:8px;height:8px;border-radius:50%;background:#fff;opacity:${i===1?1:.45}"></span>`).join('')}</div></div>`],
+
+ ['02 · Onboarding — 3 steps',()=>{const steps=[
+   ['spark','Tell us your goal','Describe it in your own words — “fix my 3 AM sleep schedule” is enough. We’ll shape it into a gentle plan.'],
+   ['route','We shape your path','Your plan arrives as phases, daily tasks and milestones you can actually follow.'],
+   ['leaf','Bloom, daily','Check tasks off, keep your streak, and adapt any task that doesn’t fit real life.']];
+   const dot=(i,cur)=>`<span style="width:${i===cur?26:8}px;height:8px;border-radius:99px;background:${i===cur?'var(--primary)':'var(--outline)'}"></span>`;
+   return `<div class="screen" data-onboard>
+    <div style="display:flex;justify-content:flex-end;padding-top:6px"><button class="btn btn-text" style="min-height:40px;padding:0 6px" data-action="onboard-skip">Skip</button></div>
+    <div class="ob-body" style="flex:1;display:flex;flex-direction:column;justify-content:center">
+      <div style="width:150px;height:150px;border-radius:50%;background:var(--primaryContainer);color:var(--onPrimaryContainer);display:flex;align-items:center;justify-content:center;margin:0 auto 30px"><span class="ob-ic">${ic(steps[0][0])}</span></div>
+      <h2 class="title ob-t" style="text-align:center;font-size:28px">${steps[0][1]}</h2>
+      <p class="sub2 ob-d" style="text-align:center;max-width:300px;margin-left:auto;margin-right:auto">${steps[0][2]}</p>
+    </div>
+    <div style="display:flex;gap:6px;justify-content:center;margin-bottom:22px" class="ob-dots">${steps.map((_,i)=>dot(i,0)).join('')}</div>
+    <div style="display:flex;gap:12px;padding-bottom:26px"><button class="btn btn-tonal" data-action="onboard-prev" style="flex:0 0 110px">Back</button><button class="btn btn-fill" data-action="onboard-next" style="flex:1">Continue</button></div>
+   </div>`;}],
+
+ ['03 · Login / Signup',()=>`<div class="screen">
+   <div style="padding:26px 0 20px">${petalLogo(52)}<h1 class="disp" style="margin-top:16px">Welcome to BloomPath</h1><p class="sub2">Your path, your pace. Plans are habit support — not medical advice.</p></div>
+   <div class="seg" role="tablist" aria-label="Account" style="margin-bottom:22px"><button aria-selected="true">Log in</button><button aria-selected="false">Sign up</button></div>
+   <div class="field"><label for="em">Email</label><div class="input">${ic('user','sm')}<span>varad@example.com</span></div></div>
+   <div class="field"><label for="pw">Password</label><div class="input">${ic('lock','sm')}<span style="letter-spacing:2px">••••••••</span></div></div>
+   <button class="btn btn-fill btn-block" style="margin-top:8px">Continue</button>
+   <div style="display:flex;align-items:center;gap:12px;color:var(--on3);font-size:13px;margin:20px 0"><span style="flex:1;height:1px;background:var(--outline)"></span>or<span style="flex:1;height:1px;background:var(--outline)"></span></div>
+   <button class="btn btn-tonal btn-block">Continue with Google</button>
+   <p style="font-size:12px;line-height:1.5;color:var(--on3);margin-top:20px">By continuing you agree to BloomPath’s Terms and Privacy Policy. Your goals stay private to your account.</p></div>`],
+
+ ['04 · Home — Today',()=>homeScreen('editorial')],
+
+ ['05 · Explore — Goal input',()=>`<div class="screen"><div class="scroll" style="padding-top:14px">
+   <div class="eyebrow2">Explore</div><h1 class="disp" style="margin-top:8px;font-size:29px">What do you want<br>to bloom?</h1>
+   <p class="sub2">Write it like you’d say it. We’ll turn it into phases, daily tasks and gentle reminders.</p>
+   <div class="field"><div class="input" style="align-items:flex-start;padding:16px;min-height:76px">${ic('search')}<span style="flex:1;line-height:1.45">Fix my 3 AM sleep schedule without waking up exhausted…</span></div></div>
+   <div class="chiprow" style="margin-bottom:10px">
+     <button class="chip sel" data-action="chip">Sleep better</button><button class="chip" data-action="chip">Move at home, no gear</button><button class="chip" data-action="chip">Calmer mornings</button><button class="chip" data-action="chip">Gentle skincare</button></div>
+   <h3 style="margin:0 0 12px;font-size:17px">Reviewed templates</h3>
+   ${[['moon','2‑Week Circadian Sleep Reset','14 days · 3 tasks/day · Sleep','Week 1 anchor inside'],['flame','Home workouts, no gear','3 weeks · 20 min/day · Movement','Beginner friendly']].map(t=>`<div class="card" style="display:flex;gap:14px;align-items:center;margin-bottom:10px;padding:12px"><span style="width:48px;height:48px;border-radius:16px;background:var(--primaryContainer);color:var(--onPrimaryContainer);display:flex;align-items:center;justify-content:center">${ic(t[0])}</span><span style="flex:1"><b style="display:block">${t[1]}</b><span style="font-size:13px;color:var(--on2)">${t[2]}</span><span style="display:block;font-size:12px;color:var(--secondary);font-weight:650;margin-top:3px">${t[3]}</span></span>${ic('chev')}</div>`).join('')}
+   <div class="banner" style="background:var(--surface2);color:var(--on2);margin-top:6px">${ic('shield')}<span><b style="display:inline">Safe by design.</b> Habit support, never medical advice.</span></div>
+ </div></div>${bottomNav('compass')}`],
+
+ ['06 · AI Breathing Loader',()=>`<div class="screen" style="justify-content:center">
+   <div class="breath" aria-hidden="true"></div>
+   <h2 class="title" style="text-align:center;font-size:27px">Shaping your path…</h2>
+   <p class="sub2" style="text-align:center;max-width:290px;margin:0 auto 22px">Breathe with the circle while we structure your weeks, tasks and milestones.</p>
+   <div style="max-width:300px;margin:0 auto;width:100%">
+     <div class="tick done"><span class="tk">${ic('check','sm')}</span>Checking safety guidance</div>
+     <div class="tick done"><span class="tk">${ic('check','sm')}</span>Structuring phases &amp; daily tasks</div>
+     <div class="tick"><span class="tk"></span>Adding gentle reminders</div>
+   </div>
+   <p style="text-align:center;font-size:13px;color:var(--on3);margin-top:26px">Free plan · 1 roadmap this week · You can keep editing after</p></div>`],
+
+ ['07 · Roadmap — Preview & timeline',()=>`<div class="screen"><div class="scroll" style="padding-top:14px">
+   <div class="eyebrow2">Your roadmap · Preview</div><h1 class="disp" style="margin-top:8px;font-size:29px">2‑Week Circadian Sleep Reset</h1>
+   <p class="sub2">A gentle routine to shift late‑night sleep earlier with morning light, caffeine cutoffs and a wind‑down ritual.</p>
+   <div class="chiprow" style="margin-bottom:20px"><span class="pill pill-soft">${ic('cal','sm')} 14 days</span><span class="pill pill-soft">${ic('check','sm')} 3 tasks / day</span><span class="pill pill-quota">${ic('moon','sm')} Sleep</span></div>
+   <div class="tline">
+     <div style="position:relative;padding-bottom:20px"><span class="tnode"></span><b>Week 1 — Anchor morning light</b><p class="td" style="margin:4px 0 8px">Morning sunlight · caffeine cutoff · dim screens</p><span class="pill pill-quota">You’re here · Day 4</span></div>
+     <div style="position:relative;padding-bottom:20px"><span class="tnode mut"></span><b>Week 2 — Wind‑down &amp; recovery</b><p class="td" style="margin:4px 0 8px">Sunlight + water · brain dump · steady rhythm</p><span class="pill pill-soft">Starts Nov 24</span></div>
+     <div style="position:relative"><span class="tnode mut"></span><b>Milestone badge</b><p class="td" style="margin:4px 0 2px">Finish Week 1 to earn <b>Early Light Explorer</b></p></div>
+   </div>
+   <div class="card" style="display:flex;gap:12px;align-items:flex-start;margin-top:22px;background:var(--surface2);border-color:transparent">${ic('shield')}<span style="font-size:13px;line-height:1.5;color:var(--on2)"><b style="color:var(--on)">Safety note.</b> General sleep‑hygiene habits, not medical advice. With chronic insomnia or severe fatigue, please see a doctor.</span></div>
+ </div><div style="display:flex;gap:12px;padding:14px 0 20px"><button class="btn btn-tonal" style="flex:1">Save template</button><button class="btn btn-fill" style="flex:1">Start Week 1</button></div></div>`],
+
+ ['08 · My Pathways',()=>{const card=(st,title,meta,pct,label)=>`<div class="card" data-status="${st}" style="margin-bottom:12px;${st==='active'?'':'display:none'}"><div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start"><b style="font-size:17px">${title}</b><span class="pill ${st==='active'?'pill-quota':'pill-soft'}">${label}</span></div><p class="td" style="margin:6px 0 12px">${meta}</p><div style="display:flex;gap:10px;align-items:center"><span class="progress" style="flex:1"><i style="width:${pct}%"></i></span><span style="font-size:12px;font-weight:650;color:var(--on2)">${pct}%</span></div></div>`;
+   return `<div class="screen"><div class="scroll" style="padding-top:14px">
+   <div class="eyebrow2">Library</div><h1 class="disp" style="margin-top:8px">My pathways</h1>
+   <div class="seg" role="tablist" aria-label="Pathway status" data-action-bar style="margin-bottom:18px">
+     <button aria-selected="true" data-action="pathway-tab" data-filter="active">Active</button><button aria-selected="false" data-action="pathway-tab" data-filter="paused">Paused</button><button aria-selected="false" data-action="pathway-tab" data-filter="completed">Completed</button></div>
+   <div class="path-list">
+     ${card('active','2‑Week Circadian Sleep Reset','Sleep · Day 4 of 14 · 3 tasks today',29,'Active')}
+     ${card('active','Morning mobility, no gear','Movement · Day 2 of 21 · Gentle stretch',10,'Active')}
+     ${card('paused','Acne‑safe skincare routine','Skin · Paused 6 days ago · Resume anytime',43,'Paused')}
+     ${card('completed','7‑Day evening journal','Mind · Finished with distinction',100,'Completed')}
+   </div>
+   <p class="td path-empty" hidden style="text-align:center;padding:24px 0">Nothing here yet — paused and completed pathways will gather here.</p>
+ </div></div>${bottomNav('route')}`; }],
+
+ ['09 · Task detail + Adapt task',()=>`<div class="screen" style="padding-top:14px">
+   <div class="eyebrow2">Today · Sleep</div><h2 class="title" style="margin-top:8px;font-size:26px">10‑minute morning sunlight</h2>
+   <p class="sub2">Step outside or sit near an open window within 30 minutes of waking up to signal your circadian clock.</p>
+   <div class="card" style="margin-bottom:12px">${[['clock','Duration','10 minutes'],['sun','Best time','08:00, within 30 min of waking'],['leaf','Equipment','None — a window works']].map(r=>`<div style="display:flex;gap:12px;align-items:center;padding:9px 0;border-bottom:1px solid var(--outline)"><span style="color:var(--secondary)">${ic(r[0])}</span><span style="flex:1;font-size:14px;color:var(--on2)">${r[1]}</span><b style="font-size:14px;text-align:right">${r[2]}</b></div>`).join('')}</div>
+   <div style="display:flex;gap:12px"><button class="btn btn-tonal" style="flex:1">Skip today</button><button class="btn btn-fill" style="flex:1">${ic('check','sm')} Mark done</button></div>
+   <button class="btn btn-text" data-action="adapt-open" style="margin-top:10px;align-self:flex-start">${ic('spark','sm')} Adapt this task</button>
+   <div class="card" style="margin-top:16px">
+     <b style="font-size:17px">Adapt task — sheet preview</b>
+     <p class="td" style="margin-top:4px">Tell us what doesn’t fit — only this task changes, your plan stays intact. Tap “Adapt this task” above to open the modal.</p>
+     <div class="ba" style="margin-bottom:0"><div class="side before"><b>Before</b><br>Outside for 10 min at 08:00</div><div class="side after"><b>After</b><br>By a bright window, 6 min, 08:15</div></div>
+   </div>
+   <div class="modal" data-adapt-modal role="dialog" aria-modal="true" aria-label="Adapt task">
+     <div class="box"><div class="eyebrow2">Adapt task</div><h3 style="margin:8px 0 4px;font-size:20px">Make it fit your day</h3>
+     <p class="td">“10‑minute morning sunlight” stays the goal. The shape changes:</p>
+     <div class="ba"><div class="side before"><b>Before</b><br>Outside for 10 min at 08:00</div><div class="side after"><b>After</b><br>By a bright window, 6 min, 08:15</div></div>
+     <div class="chiprow" style="margin-bottom:18px"><button class="chip sel" data-action="chip">No time</button><button class="chip" data-action="chip">Too early</button><button class="chip" data-action="chip">Bad weather</button></div>
+     <div style="display:flex;gap:10px"><button class="btn btn-tonal" style="flex:1" data-action="adapt-close">Cancel</button><button class="btn btn-fill" style="flex:1" data-action="adapt-close">Apply adaptation</button></div></div></div>
+ </div>`],
+
+ ['10 · Progress dashboard',()=>{const h=[3,5,4,6,5,7,4];
+   const cells=Array.from({length:70},(_,i)=>{const r=(i*7+3)%11;return `<i class="${r>8?'l4':r>6?'l3':r>4?'l2':r>2?'l1':''}"></i>`}).join('');
+   return `<div class="screen"><div class="scroll" style="padding-top:14px">
+   <div class="eyebrow2">Progress</div><h1 class="disp" style="margin-top:8px">This week</h1>
+   <div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap">
+     <span class="pill pill-streak" style="font-size:12px">${ic('flame','sm')} 6‑day streak</span><span class="pill pill-quota" style="font-size:12px">68% adherence</span><span class="pill pill-soft" style="font-size:12px">14 tasks done</span></div>
+   <div class="card" style="margin-bottom:14px"><b style="font-size:15px">Tasks completed</b>
+     <div class="bars">${h.map((v,i)=>`<div class="col"><div class="bar ${i===5?'top':''}" style="height:${v*12}px"></div><span style="font-size:11px;color:var(--on3);font-weight:600">${'MTWTFSS'[i]}</span></div>`).join('')}</div>
+     <p class="td" style="margin-top:6px">Saturday was your brightest day — 3 of 3 tasks.</p></div>
+   <div class="card" style="margin-bottom:14px"><b style="font-size:15px">Last 5 weeks</b><div class="heat" style="margin-top:12px">${cells}</div>
+     <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--on3);margin-top:8px"><span>Less</span><span>More</span></div></div>
+   <b style="font-size:15px">Badges</b>
+   <div style="display:flex;gap:16px;margin-top:12px">
+     <span class="badgeMedal">${ic('sun','sm')}Early Light Explorer</span>
+     <span class="badgeMedal locked">${ic('lock','sm')}Circadian Reset Master</span>
+     <span class="badgeMedal">${ic('flame','sm')}6‑Day Streak</span></div>
+ </div></div>${bottomNav('chart')}`; }],
+
+ ['11 · Reminders',()=>{const rows=[['10‑minute morning sunlight','Daily · 08:00',true],['Afternoon caffeine cutoff','Daily · 14:00',true],['Dim screens before bed','Daily · 22:30',false],['Weekly review','Sundays · 19:00',true]];
+   return `<div class="screen"><div class="scroll" style="padding-top:14px">
+   <div class="eyebrow2">Reminders</div><h1 class="disp" style="margin-top:8px">Gentle nudges</h1>
+   <p class="sub2">Quiet, predictable reminders tied to your tasks — never spam, easy to pause.</p>
+   ${rows.map(r=>`<div class="rowitem"><span style="color:var(--secondary)">${ic('bell')}</span><span class="grow"><b style="display:block;font-size:16px">${r[0]}</b><span class="td">${r[1]}</span></span><button class="switch" role="switch" aria-checked="${r[2]}" aria-label="${r[0]} reminder" data-action="switch"></button></div>`).join('')}
+   <div class="card" style="display:flex;gap:12px;margin-top:18px;background:var(--surface2);border-color:transparent">${ic('moon')}<span style="font-size:14px;line-height:1.5;color:var(--on2)"><b style="color:var(--on)">Quiet hours 23:00–07:00.</b> Reminders wait until morning; your streak is safe either way.</span></div>
+ </div><div style="padding:14px 0 20px"><button class="btn btn-fill btn-block">${ic('bell','sm')} Add reminder</button></div></div>`; }],
+
+ ['12 · Profile & settings',()=>{const rows=[['route','My pathways','3 plans · 1 active'],['bell','Notifications','4 reminders on'],['gear','Appearance & theme','System'],['shield','Privacy','Your data stays yours'],['spark','Help & feedback','We reply within a day']];
+   return `<div class="screen"><div class="scroll" style="padding-top:18px">
+   <div style="display:flex;gap:14px;align-items:center;margin-bottom:12px"><span class="avatar">VC</span><span><b style="font-size:20px;display:block">Varad</b><span class="td" style="overflow-wrap:anywhere">varad@example.com · Free plan</span></span></div>
+   ${rows.map(r=>`<div class="rowitem"><span style="color:var(--secondary)">${ic(r[0])}</span><span class="grow"><b style="display:block;font-size:16px">${r[1]}</b><span class="td">${r[2]}</span></span>${ic('chev')}</div>`).join('')}
+   <b style="display:block;margin:14px 0 8px;font-size:15px">Appearance</b>
+   <div class="seg" aria-label="Appearance"><button aria-selected="false">Light</button><button aria-selected="true">System</button><button aria-selected="false">Dark</button></div>
+   <div class="card" style="display:flex;gap:12px;margin-top:14px;background:var(--warnContainer);border-color:transparent;color:var(--onWarnContainer)">${ic('alert')}<span style="font-size:13px;line-height:1.55"><b style="display:block;font-size:14px">Medical disclaimer</b>BloomPath is a personal habit &amp; self‑care planner, not a medical app. It does not diagnose, treat or replace advice from a doctor. If you feel unwell, seek professional care.</span></div>
+   <p style="text-align:center;font-size:12px;color:var(--on3);margin-top:18px">BloomPath 0.1.0 · Made with care for daily rituals</p>
+ </div></div>${bottomNav('user')}`; }],
+];
+
+function homeScreen(variant='quiet',theme='light'){
+  const greet = variant==='editorial'
+    ? `<div class="eyebrow2">Tuesday · Week 1</div><h1 class="disp greet" style="font-size:38px;margin-top:8px">Good morning,<br>Varad.</h1><p class="sub2">Day 4 of your Circadian Reset. Two small wins left today.</p>`
+    : `<div style="display:flex;justify-content:space-between;align-items:flex-start"><span><span class="eyebrow2">Tuesday · Week 1 · Day 4</span><span class="disp" style="display:block;font-size:27px;font-weight:650;letter-spacing:-.02em;margin-top:6px">Good morning, Varad</span></span><span class="avatar" style="width:44px;height:44px;font-size:15px;flex-basis:44px">VC</span></div>
+       <div style="display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 16px"><span class="pill pill-streak">${ic('flame','sm')} 6‑day streak</span><span class="pill pill-quota">1 of 3 done today</span></div>
+       <div style="margin-bottom:16px"><div style="display:flex;justify-content:space-between;font-size:13px;color:var(--on2);margin-bottom:7px"><span>Circadian Sleep Reset</span><b style="color:var(--on)">29%</b></div><span class="progress" style="display:block"><i style="width:29%"></i></span></div>`;
+  const chips=`<div class="chiprow" style="margin:4px 0 16px"><button class="chip sel" data-action="chip">All</button><button class="chip" data-action="chip">Sleep</button><button class="chip" data-action="chip">Mind</button><button class="chip" data-action="chip">Movement</button></div>`;
+  const cards = variant==='editorial'
+    ? `<div>${TASKS.map((t,i)=>`<button class="taskcard ${i===1?'done':''}" data-action="toggle-task" style="align-items:flex-start"><span style="font-size:13px;font-weight:700;color:var(--secondary);padding-top:3px">0${i+1}</span><span class="check">${i===1?ic('check','sm'):''}</span><span style="flex:1;text-align:left"><span class="tt" style="display:block">${t.title}</span><span class="td" style="display:block">${t.dur} · ${t.time} · ${t.cat}</span></span></button>`).join('')}</div>`
+    : `${taskCard(TASKS[0],'pending')}${taskCard(TASKS[1],'done')}${taskCard(TASKS[2],'skipped')}`;
+  return phone(`<div class="screen"><div class="scroll" style="padding-top:16px">${greet}${chips}
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><b style="font-size:17px">Today’s path</b><button class="btn btn-text" style="min-height:36px;padding:0 4px;font-size:14px">View roadmap</button></div>
+    ${cards}
+    ${variant==='editorial'?`<div class="banner" style="background:var(--primaryContainer);color:var(--onPrimaryContainer);margin-top:16px">${ic('spark')}<span><b style="display:block">One gentle nudge</b>Morning light before screens sets tonight’s sleep up.</span></div>`:''}
+  </div></div>${bottomNav('home')}`,theme,`variant-${variant}`);
+}
+/* Fix variant class hook: phone() puts extra as class; map it to data-variant via wrapper below */
+function variantPhone(variant,theme='light'){
+  const names=['editorial','quiet','tactile'];
+  const html=homeScreen(names[variant]||'quiet',theme);
+  return html.replace('class="phone variant-'+names[variant]+'"',`class="phone" data-variant="${names[variant]}"`);
+}
+
+/* ---------- Components frame content ---------- */
+function componentsInner(){
+  return `<div class="screen"><div class="scroll" style="padding-top:16px">
+   <div class="eyebrow2">Components</div><h2 class="title" style="margin-top:8px">Building blocks</h2>
+   <div style="display:flex;gap:8px;flex-wrap:wrap;margin:14px 0"><span class="pill pill-streak">${ic('flame','sm')} 6‑day streak</span><span class="pill pill-quota">1 of 3 done</span><span class="pill pill-soft">14 days</span></div>
+   <div class="chiprow" style="margin-bottom:16px"><button class="chip sel" data-action="chip">Sleep</button><button class="chip" data-action="chip">Mind</button><button class="chip" data-action="chip">Movement</button><button class="chip" data-action="chip">Skin</button></div>
+   ${taskCard(TASKS[0],'pending')}${taskCard(TASKS[1],'done')}${taskCard(TASKS[2],'skipped')}
+   <div style="display:flex;gap:10px;margin-top:16px"><button class="btn btn-fill" style="flex:1">Filled</button><button class="btn btn-tonal" style="flex:1">Tonal</button></div>
+   <div class="banner err" style="margin-top:16px">${ic('alert')}<span><b>Couldn’t load your plan</b>Check your connection and try again.</span><button class="btn">Retry</button></div>
+   <div class="banner off" style="margin-top:12px">${ic('wifiOff')}<span><b>You’re offline</b>Changes save on this device and sync later.</span></div>
+   <div class="seg" style="margin-top:16px" aria-label="Segmented"><button aria-selected="true">Active</button><button aria-selected="false">Paused</button><button aria-selected="false">Done</button></div>
+   <div class="rowitem" style="margin-top:10px"><span style="color:var(--secondary)">${ic('bell')}</span><span class="grow"><b style="display:block">Morning sunlight</b><span class="td">Daily · 08:00</span></span><button class="switch" role="switch" aria-checked="true" aria-label="Reminder switch" data-action="switch"></button></div>
+  
+   <div class="card" style="margin-top:16px;text-align:center">
+     <div style="width:48px;height:48px;border-radius:50%;background:var(--secondaryContainer);color:var(--onSecondaryContainer);display:flex;align-items:center;justify-content:center;margin:0 auto 10px">${ic('moon')}</div>
+     <b style="font-size:16px">No tasks today</b>
+     <p class="td" style="margin:4px 0 12px">Home empty state — enjoy the quiet, or plan tomorrow.</p>
+     <button class="btn btn-tonal" style="min-height:44px">Explore templates</button></div>
+   <div class="card" style="margin-top:12px;display:flex;gap:12px;align-items:center;text-align:left">
+     <span style="color:var(--secondary)">${ic('bell')}</span>
+     <span><b style="font-size:15px">All reminders off</b><span class="td" style="display:block">Reminders empty state — you’ll only see badges in the app. Turn one on when you want a nudge.</span></span></div>
+  </div></div><div style="padding:8px 0 2px"><div class="bottomnav" style="border:1px solid var(--outline);border-radius:20px">${['home','compass','route','chart','user'].map((k,i)=>`<button class="${i===0?'act':''}"><span class="ic">${ic(k)}</span>${['Today','Explore','Pathways','Progress','Profile'][i]}</button>`).join('')}</div></div>`;
+}
+
+/* ---------- Picker (wiring per PICKER.md) ---------- */
+const variants=[()=>variantPhone(0,'light'),()=>variantPhone(1,'light'),()=>variantPhone(2,'light')];
+const stage=document.getElementById('stage');
+const picker=document.querySelector('.proto-picker');
+const highlight=picker.querySelector('.proto-picker-highlight');
+const items=[...picker.querySelectorAll('.proto-picker-item:not(.proto-picker-replay)')];
+const replay=picker.querySelector('.proto-picker-replay');
+let current=0;
+function moveHighlight(){const el=items[current];highlight.style.width=el.offsetWidth+'px';highlight.style.transform=`translateX(${el.offsetLeft}px)`;}
+function mount(i){stage.innerHTML='';requestAnimationFrame(()=>{stage.innerHTML=variants[i]();});}
+function setActive(i){if(i<0||i>=variants.length)return;current=i;items.forEach((el,j)=>{el.toggleAttribute('data-active',j===i);if(j===i)el.setAttribute('aria-current','true');else el.removeAttribute('aria-current');});moveHighlight();const url=new URL(location);url.searchParams.set('v',i+1);history.replaceState(null,'',url);mount(i);}
+items.forEach((el,i)=>el.addEventListener('click',()=>setActive(i)));
+replay?.addEventListener('click',()=>mount(current));
+window.addEventListener('resize',moveHighlight);
+document.addEventListener('keydown',(e)=>{if(/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)||e.target.isContentEditable)return;if(e.metaKey||e.ctrlKey||e.altKey)return;const num=parseInt(e.key,10);if(num>=1&&num<=variants.length)setActive(num-1);else if(e.key==='ArrowRight')setActive((current+1)%variants.length);else if(e.key==='ArrowLeft')setActive((current-1+variants.length)%variants.length);else if(e.key==='r'||e.key==='R')mount(current);});
+
+/* ---------- Gallery mounts ---------- */
+const compMount=document.getElementById('componentsMount');
+['light','dark'].forEach(th=>{const d=document.createElement('div');d.innerHTML=`<div class="device">${phone(componentsInner(),th,'flat tall')}</div><p class="figLabel">Components<small>${th==='light'?'Light':'Dark'} · states, banners, nav</small></p>`;compMount.appendChild(d);});
+const scrMount=document.getElementById('screensMount');
+SCREENS.forEach(([label,fn],idx)=>{
+  ['light','dark'].forEach(th=>{
+    const inner = idx===3 ? homeScreen('editorial',th) : phone(fn(),th,'flat');
+    const d=document.createElement('div');
+    d.innerHTML=`<div class="device">${th==='light'?inner:inner}</div><p class="figLabel">${label}<small>${th==='light'?'Light':'Dark'} · 390 × 844</small></p>`;
+    scrMount.appendChild(d);
+  });
+});
+
+/* ---------- Interactions (delegated; press feedback is CSS :active) ---------- */
+const ONBOARD=[['spark','Tell us your goal','Describe it in your own words — “fix my 3 AM sleep schedule” is enough. We’ll shape it into a gentle plan.'],['route','We shape your path','Your plan arrives as phases, daily tasks and milestones you can actually follow.'],['leaf','Bloom, daily','Check tasks off, keep your streak, and adapt any task that doesn’t fit real life.']];
+document.addEventListener('click',(e)=>{
+  const el=e.target.closest('[data-action]'); if(!el) return;
+  const a=el.dataset.action, ph=el.closest('.phone'); if(!ph) return;
+  if(a==='toggle-task'){const done=el.classList.toggle('done');el.setAttribute('aria-pressed',done);el.classList.remove('skipped');const c=el.querySelector('.check');if(c)c.innerHTML=done?ic('check','sm'):'';}
+  if(a==='chip'){ph.querySelectorAll('[data-action="chip"]').forEach(c=>c.classList.remove('sel'));el.classList.add('sel');}
+  if(a==='switch'){const on=el.getAttribute('aria-checked')!=='true';el.setAttribute('aria-checked',on);}
+  if(a==='pathway-tab'){ph.querySelectorAll('[data-action="pathway-tab"]').forEach(b=>b.setAttribute('aria-selected',b===el));const f=el.dataset.filter;let any=false;ph.querySelectorAll('[data-status]').forEach(c=>{const show=c.dataset.status===f;c.style.display=show?'':'none';if(show)any=true;});const emp=ph.querySelector('.path-empty');if(emp)emp.hidden=any;}
+  if(a==='adapt-open'){ph.querySelector('[data-adapt-modal]')?.classList.add('open');}
+  if(a==='adapt-close'){ph.querySelector('[data-adapt-modal]')?.classList.remove('open');}
+  if(a==='onboard-next'||a==='onboard-prev'||a==='onboard-skip'){
+    const wrap=ph.querySelector('[data-onboard]'); if(!wrap)return;
+    let step=parseInt(wrap.dataset.step||'0',10);
+    step = a==='onboard-skip'?2 : Math.min(2,Math.max(0, step+(a==='onboard-next'?1:-1)));
+    wrap.dataset.step=step;
+    wrap.querySelector('.ob-ic').innerHTML=ic(ONBOARD[step][0]);
+    wrap.querySelector('.ob-t').textContent=ONBOARD[step][1];
+    wrap.querySelector('.ob-d').textContent=ONBOARD[step][2];
+    wrap.querySelector('.ob-dots').innerHTML=ONBOARD.map((_,i)=>`<span style="width:${i===step?26:8}px;height:8px;border-radius:99px;background:${i===step?'var(--primary)':'var(--outline)'}"></span>`).join('');
+  }
+});
+
+/* ---------- Export mode (?only=1..12|components&theme=light|dark&v=1..3) ---------- */
+const q=new URLSearchParams(location.search);
+if(q.has('only')){
+  document.body.classList.add('export');
+  const th=q.get('theme')==='dark'?'dark':'light'; const only=q.get('only'); const host=document.getElementById('exportStage');
+  let html='';
+  if(only==='components'){html=phone(componentsInner(),th,'flat tall');}
+  else{const n=parseInt(only,10);const fn=SCREENS[n-1]?.[1];
+    if(n===4){const v=parseInt(q.get('v')||'1',10)-1;html=variantPhone(v,th);}
+    else if(fn){const raw=phone(fn(),th,'flat');html=raw;}
+  }
+  host.innerHTML=html;
+  documentTitleFix();
+}
+function documentTitleFix(){document.title='BloomPath export '+location.search;}
+
+/* initial picker state (after mount so offsets exist) */
+const requested=parseInt(q.get('v'),10);
+setActive(requested>=1&&requested<=variants.length?requested-1:0);
+requestAnimationFrame(()=>requestAnimationFrame(()=>picker.setAttribute('data-ready','')));
+</script>
+</body>
+</html>
