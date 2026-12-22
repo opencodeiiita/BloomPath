@@ -1,5 +1,7 @@
 # BloomPath
 
+[![CI](https://github.com/opencodeiiita/BloomPath/actions/workflows/ci.yml/badge.svg)](https://github.com/opencodeiiita/BloomPath/actions/workflows/ci.yml)
+
 > Turn personal health and lifestyle goals into structured, trackable daily roadmaps.
 
 **OpenCode '26** · GeekHaven, IIIT Allahabad (App Development Wing)  
