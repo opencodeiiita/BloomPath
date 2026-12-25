@@ -1,21 +1,9 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
+
 import 'package:bloompath/core/app_theme.dart';
 
 class SplashScreen extends StatefulWidget {
-  const SplashScreen({
-    super.key,
-    this.transitionDelay = const Duration(milliseconds: 1200),
-    this.onTransitionComplete,
-  });
-
-  /// Delay before smoothly transitioning to `/dashboard`.
-  final Duration transitionDelay;
-
-  /// Optional callback used in tests or custom hosts instead of GoRouter.
-  final VoidCallback? onTransitionComplete;
+  const SplashScreen({super.key});
 
   static const String tagline = 'Every step, a quiet becoming';
 
@@ -28,7 +16,6 @@ class _SplashScreenState extends State<SplashScreen>
   late final AnimationController _controller;
   late final Animation<double> _fadeAnimation;
   late final Animation<double> _scaleAnimation;
-  Timer? _navigationTimer;
 
   @override
   void initState() {
@@ -46,22 +33,10 @@ class _SplashScreenState extends State<SplashScreen>
       end: 1.0,
     ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOutBack));
     _controller.forward();
-
-    _navigationTimer = Timer(widget.transitionDelay, _handleTransition);
-  }
-
-  void _handleTransition() {
-    if (!mounted) return;
-    if (widget.onTransitionComplete != null) {
-      widget.onTransitionComplete!();
-      return;
-    }
-    GoRouter.maybeOf(context)?.go('/dashboard');
   }
 
   @override
   void dispose() {
-    _navigationTimer?.cancel();
     _controller.dispose();
     super.dispose();
   }

@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:go_router/go_router.dart';
 import 'package:bloompath/core/app_theme.dart';
 import 'package:bloompath/features/splash/splash_screen.dart';
 import 'package:bloompath/widgets/streak_pill.dart';
@@ -203,49 +202,25 @@ void main() {
   });
 
   group('SplashScreen', () {
-    testWidgets(
-      'renders branding, tagline, and transitions to /dashboard after 1.2s',
-      (WidgetTester tester) async {
-        tester.view.physicalSize = const Size(360, 800);
-        tester.view.devicePixelRatio = 1.0;
-        addTearDown(tester.view.reset);
+    testWidgets('renders branding and tagline without navigating on its own', (
+      WidgetTester tester,
+    ) async {
+      tester.view.physicalSize = const Size(360, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
 
-        final router = GoRouter(
-          initialLocation: '/splash',
-          routes: [
-            GoRoute(
-              path: '/splash',
-              builder: (context, state) => const SplashScreen(),
-            ),
-            GoRoute(
-              path: '/dashboard',
-              builder: (context, state) => const Scaffold(
-                body: Center(child: Text('Dashboard Destination')),
-              ),
-            ),
-          ],
-        );
-        addTearDown(router.dispose);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          darkTheme: AppTheme.dark,
+          home: const SplashScreen(),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 300));
 
-        await tester.pumpWidget(
-          MaterialApp.router(
-            theme: AppTheme.light,
-            darkTheme: AppTheme.dark,
-            routerConfig: router,
-          ),
-        );
-        await tester.pump(const Duration(milliseconds: 300));
-
-        expect(find.text('BloomPath'), findsOneWidget);
-        expect(find.text('Every step, a quiet becoming'), findsOneWidget);
-        expect(find.text('Dashboard Destination'), findsNothing);
-
-        await tester.pump(const Duration(milliseconds: 1000));
-        await tester.pumpAndSettle();
-
-        expect(find.text('Dashboard Destination'), findsOneWidget);
-        expect(tester.takeException(), isNull);
-      },
-    );
+      expect(find.text('BloomPath'), findsOneWidget);
+      expect(find.text('Every step, a quiet becoming'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
   });
 }

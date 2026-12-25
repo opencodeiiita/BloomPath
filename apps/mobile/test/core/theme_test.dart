@@ -3,7 +3,10 @@ import 'package:bloompath/core/constants/app_colors.dart';
 import 'package:bloompath/core/constants/app_spacing.dart';
 import 'package:bloompath/core/theme/app_typography.dart';
 import 'package:bloompath/main.dart';
+import 'package:bloompath/providers/auth_provider.dart';
+import 'package:bloompath/providers/onboarding_provider.dart';
 import 'package:bloompath/providers/theme_provider.dart';
+import 'package:bloompath/services/auth_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -193,12 +196,20 @@ void main() {
 
         SharedPreferences.setMockInitialValues(<String, Object>{
           ThemeModeNotifier.storageKey: 'light',
+          OnboardingCompleteNotifier.storageKey: true,
         });
         final prefs = await SharedPreferences.getInstance();
 
         await tester.pumpWidget(
           ProviderScope(
-            overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+            overrides: [
+              sharedPreferencesProvider.overrideWithValue(prefs),
+              authStateProvider.overrideWith(
+                (ref) => Stream.value(
+                  const AuthUser(id: 'test-user', email: 'test@bloompath.dev'),
+                ),
+              ),
+            ],
             child: const BloomPathApp(),
           ),
         );
@@ -226,7 +237,14 @@ void main() {
         await tester.pumpWidget(const SizedBox.shrink());
         await tester.pumpWidget(
           ProviderScope(
-            overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+            overrides: [
+              sharedPreferencesProvider.overrideWithValue(prefs),
+              authStateProvider.overrideWith(
+                (ref) => Stream.value(
+                  const AuthUser(id: 'test-user', email: 'test@bloompath.dev'),
+                ),
+              ),
+            ],
             child: const BloomPathApp(),
           ),
         );
