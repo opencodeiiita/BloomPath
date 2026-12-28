@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:bloompath/core/constants/app_colors.dart';
 import 'package:bloompath/core/constants/app_spacing.dart';
+import 'package:bloompath/features/explore/create_pathway_screen.dart';
 import 'package:bloompath/features/explore/template_detail_sheet.dart';
 import 'package:bloompath/models/roadmap.dart';
 import 'package:bloompath/providers/template_provider.dart';
@@ -155,9 +156,9 @@ class _CtaBanner extends StatelessWidget {
           splashColor: Colors.white.withValues(alpha: 0.18),
           highlightColor: Colors.white.withValues(alpha: 0.10),
           onTap: () {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('Custom AI pathway builder coming soon.'),
+            Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const CreatePathwayScreen(),
               ),
             );
           },

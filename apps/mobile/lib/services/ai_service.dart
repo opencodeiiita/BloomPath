@@ -5,12 +5,47 @@ import 'package:bloompath/models/phase.dart';
 import 'package:bloompath/models/roadmap.dart';
 import 'package:bloompath/models/task.dart';
 
+/// Thrown when the AI service refuses a request due to wellness safety guardrails.
+///
+/// Callers must respect this refusal and must not bypass it with a fallback.
+class AISafetyRefusalException implements Exception {
+  const AISafetyRefusalException(this.message);
+
+  final String message;
+
+  @override
+  String toString() => 'AISafetyRefusalException: $message';
+}
+
+/// Categorizes recoverable AI generation failures.
+enum AIServiceErrorKind { offline, rateLimited, unavailable, network, unknown }
+
+/// Thrown when AI generation fails due to a recoverable service or network issue.
+class AIServiceException implements Exception {
+  const AIServiceException(
+    this.message, {
+    this.statusCode,
+    this.kind = AIServiceErrorKind.unknown,
+  });
+
+  final String message;
+  final int? statusCode;
+  final AIServiceErrorKind kind;
+
+  @override
+  String toString() =>
+      'AIServiceException($kind, statusCode: $statusCode): $message';
+}
+
 /// Contract for generating personalized roadmaps and adapting individual tasks.
 abstract class AIService {
   Future<Roadmap> generateRoadmap({
     required String goal,
     String? category,
     int durationWeeks = 2,
+    String? experienceLevel,
+    int? dailyAvailableMinutes,
+    String? environment,
   });
 
   Future<Task> adaptTask({required Task task, required String reason});
@@ -36,6 +71,9 @@ class MockAIService implements AIService {
     required String goal,
     String? category,
     int durationWeeks = 2,
+    String? experienceLevel,
+    int? dailyAvailableMinutes,
+    String? environment,
   }) async {
     final cleanedGoal = goal.trim().isEmpty
         ? 'Build a consistent daily wellness routine'
