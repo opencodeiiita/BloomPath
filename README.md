@@ -60,7 +60,10 @@ BloomPath/
 ├── apps/mobile/          # Flutter app (runs in Chrome & Android)
 ├── backend/functions/    # Firebase Cloud Functions + Zod schemas + Gemini proxy
 ├── content/templates/    # Reviewed JSON wellness roadmaps (1 file per plan)
-├── contributors/         # Onboarding files (<github_username>.md)
+├── CONTRIBUTORS/         # Contributor onboarding by phase
+│   ├── DEC/              # December Phase contributors
+│   ├── JAN/              # January Phase contributors
+│   └── README.md         # Contributors Guild instructions
 ├── design/               # Logo, app icon, and Figma links
 ├── docs/                 # Wellness guides, setup notes, security audits
 ├── schemas/              # Draft-07 JSON schemas
@@ -71,6 +74,8 @@ BloomPath/
 ---
 
 ## How to contribute
+
+Read the [Contributors Guild Guide](CONTRIBUTORS/README.md) for onboarding instructions and phase-specific contribution details.
 
 1. Check **[CONTRIBUTING.md](CONTRIBUTING.md)** and **[INSTALLATION.md](INSTALLATION.md)** first.
 2. Read **[AI_POLICY.md](AI_POLICY.md)** and **[SECURITY.md](SECURITY.md)** before opening a PR.
