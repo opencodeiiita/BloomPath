@@ -50,6 +50,7 @@ class _CreatePathwayScreenState extends ConsumerState<CreatePathwayScreen> {
   String? _overrideExperienceLevel;
   int? _overrideDailyMinutes;
   String? _overrideEnvironment;
+  bool _preferencesExpanded = false;
   bool _isSubmitting = false;
 
   @override
@@ -170,248 +171,359 @@ class _CreatePathwayScreenState extends ConsumerState<CreatePathwayScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Create Custom Pathway')),
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: AppSpacing.screenPadding,
-          child: Form(
-            key: _formKey,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  'Describe your wellness goal',
-                  style: textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
+        child: Column(
+          children: [
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.md,
+                  AppSpacing.sm,
+                  AppSpacing.md,
+                  AppSpacing.md,
                 ),
-                const SizedBox(height: AppSpacing.xs),
-                Text(
-                  'Tell BloomPath what habit you want to build in plain '
-                  'English, and we will structure a step-by-step plan.',
-                  style: textTheme.bodyMedium?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
-                    height: 1.45,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.md),
-                TextFormField(
-                  controller: _goalController,
-                  enabled: !_isSubmitting,
-                  minLines: 3,
-                  maxLines: 5,
-                  textInputAction: TextInputAction.newline,
-                  onChanged: (_) => setState(() {}),
-                  validator: _validateGoal,
-                  decoration: const InputDecoration(
-                    labelText: 'Your goal',
-                    hintText:
-                        'e.g., I want to fix my sleep schedule and wake up energized.',
-                    alignLabelWithHint: true,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.xs),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      'Min ${CreatePathwayScreen.minPromptLength} characters',
-                      style: textTheme.labelSmall?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                    Semantics(
-                      label:
-                          '$trimmedLength of ${CreatePathwayScreen.maxPromptLength} characters',
-                      child: Text(
-                        '$trimmedLength / ${CreatePathwayScreen.maxPromptLength}',
-                        style: textTheme.labelSmall?.copyWith(
-                          color:
-                              trimmedLength >
-                                  CreatePathwayScreen.maxPromptLength
-                              ? colorScheme.error
-                              : colorScheme.onSurfaceVariant,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: AppSpacing.lg),
-                Text(
-                  'Quick starter goals',
-                  style: textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                Wrap(
-                  spacing: AppSpacing.sm,
-                  runSpacing: AppSpacing.sm,
-                  children: CreatePathwayScreen.starterGoals.map((goal) {
-                    final isSelected = trimmedText == goal;
-                    return ChoiceChip(
-                      label: Text(goal),
-                      selected: isSelected,
-                      onSelected: _isSubmitting
-                          ? null
-                          : (_) => _selectStarterGoal(goal),
-                    );
-                  }).toList(),
-                ),
-                const SizedBox(height: AppSpacing.lg),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        'Session preferences (optional)',
-                        style: textTheme.titleSmall?.copyWith(
+                child: Form(
+                  key: _formKey,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        'Describe your wellness goal',
+                        style: textTheme.titleLarge?.copyWith(
                           fontWeight: FontWeight.w700,
                         ),
                       ),
-                    ),
-                    if (hasOverrides)
-                      TextButton(
-                        onPressed: _isSubmitting
-                            ? null
-                            : () {
-                                setState(() {
-                                  _overrideExperienceLevel = null;
-                                  _overrideDailyMinutes = null;
-                                  _overrideEnvironment = null;
-                                });
-                              },
-                        child: const Text('Reset'),
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(
+                        'Tell BloomPath what habit you want to build in plain '
+                        'English for a structured daily plan.',
+                        style: textTheme.bodySmall?.copyWith(
+                          color: colorScheme.onSurfaceVariant,
+                          height: 1.4,
+                        ),
                       ),
-                  ],
-                ),
-                const SizedBox(height: AppSpacing.xs),
-                Text(
-                  'Pre-filled from your profile. Overrides apply only to '
-                  'this pathway.',
-                  style: textTheme.bodySmall?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                Card(
-                  child: Padding(
-                    padding: AppSpacing.cardPadding,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Experience level',
-                          style: textTheme.labelMedium?.copyWith(
-                            fontWeight: FontWeight.w600,
-                          ),
+                      const SizedBox(height: AppSpacing.md),
+                      TextFormField(
+                        controller: _goalController,
+                        enabled: !_isSubmitting,
+                        minLines: 3,
+                        maxLines: 4,
+                        textInputAction: TextInputAction.newline,
+                        onChanged: (_) => setState(() {}),
+                        validator: _validateGoal,
+                        decoration: InputDecoration(
+                          labelText: 'Your goal',
+                          hintText:
+                              'e.g., I want to fix my sleep schedule and wake up energized.',
+                          alignLabelWithHint: true,
+                          suffixIcon: trimmedText.isNotEmpty && !_isSubmitting
+                              ? IconButton(
+                                  tooltip: 'Clear goal',
+                                  icon: const Icon(Icons.clear_rounded),
+                                  onPressed: () {
+                                    _goalController.clear();
+                                    setState(() {});
+                                  },
+                                )
+                              : null,
                         ),
-                        const SizedBox(height: AppSpacing.xs),
-                        Wrap(
-                          spacing: AppSpacing.sm,
-                          runSpacing: AppSpacing.xs,
-                          children: CreatePathwayScreen.experienceLevels.map((
-                            level,
-                          ) {
-                            return ChoiceChip(
-                              label: Text(_capitalize(level)),
-                              selected: effectiveExperience == level,
-                              onSelected: _isSubmitting
-                                  ? null
-                                  : (_) => setState(
-                                      () => _overrideExperienceLevel = level,
-                                    ),
-                            );
-                          }).toList(),
-                        ),
-                        const SizedBox(height: AppSpacing.md),
-                        Text(
-                          'Daily available time',
-                          style: textTheme.labelMedium?.copyWith(
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        const SizedBox(height: AppSpacing.xs),
-                        Wrap(
-                          spacing: AppSpacing.sm,
-                          runSpacing: AppSpacing.xs,
-                          children: minuteChoices.map((minutes) {
-                            return ChoiceChip(
-                              label: Text('$minutes min'),
-                              selected: effectiveMinutes == minutes,
-                              onSelected: _isSubmitting
-                                  ? null
-                                  : (_) => setState(
-                                      () => _overrideDailyMinutes = minutes,
-                                    ),
-                            );
-                          }).toList(),
-                        ),
-                        const SizedBox(height: AppSpacing.md),
-                        Text(
-                          'Environment',
-                          style: textTheme.labelMedium?.copyWith(
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        const SizedBox(height: AppSpacing.xs),
-                        Wrap(
-                          spacing: AppSpacing.sm,
-                          runSpacing: AppSpacing.xs,
-                          children: CreatePathwayScreen.environmentOptions.map((
-                            env,
-                          ) {
-                            return ChoiceChip(
-                              label: Text(_capitalize(env)),
-                              selected: effectiveEnvironment == env,
-                              onSelected: _isSubmitting
-                                  ? null
-                                  : (_) => setState(
-                                      () => _overrideEnvironment = env,
-                                    ),
-                            );
-                          }).toList(),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.md),
-                Container(
-                  padding: AppSpacing.cardPadding,
-                  decoration: BoxDecoration(
-                    color: isDark
-                        ? AppColors.warningContainerDark
-                        : AppColors.warningContainerLight,
-                    borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
-                    border: Border.all(
-                      color:
-                          (isDark ? AppColors.warningDark : AppColors.warning)
-                              .withValues(alpha: 0.35),
-                    ),
-                  ),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Icon(
-                        Icons.info_outline_rounded,
-                        size: 20,
-                        color: isDark
-                            ? AppColors.warningDark
-                            : AppColors.warning,
                       ),
-                      const SizedBox(width: AppSpacing.sm + 4),
-                      Expanded(
-                        child: Text(
-                          'BloomPath provides general wellness guidance and is '
-                          'not a substitute for professional medical advice, '
-                          'diagnosis or treatment.',
-                          style: textTheme.bodySmall?.copyWith(height: 1.4),
+                      const SizedBox(height: AppSpacing.xs),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            'Min ${CreatePathwayScreen.minPromptLength} characters',
+                            style: textTheme.labelSmall?.copyWith(
+                              color: colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                          Semantics(
+                            label:
+                                '$trimmedLength of ${CreatePathwayScreen.maxPromptLength} characters',
+                            child: Text(
+                              '$trimmedLength / ${CreatePathwayScreen.maxPromptLength}',
+                              style: textTheme.labelSmall?.copyWith(
+                                color:
+                                    trimmedLength >
+                                        CreatePathwayScreen.maxPromptLength
+                                    ? colorScheme.error
+                                    : colorScheme.onSurfaceVariant,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+                      Text(
+                        'Quick starter goals',
+                        style: textTheme.labelLarge?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.sm),
+                      Wrap(
+                        spacing: AppSpacing.sm,
+                        runSpacing: AppSpacing.xs,
+                        children: CreatePathwayScreen.starterGoals.map((goal) {
+                          final isSelected = trimmedText == goal;
+                          return ChoiceChip(
+                            label: Text(goal),
+                            visualDensity: VisualDensity.compact,
+                            selected: isSelected,
+                            onSelected: _isSubmitting
+                                ? null
+                                : (_) => _selectStarterGoal(goal),
+                          );
+                        }).toList(),
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+                      Card(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            InkWell(
+                              borderRadius: BorderRadius.circular(
+                                AppSpacing.radiusCard,
+                              ),
+                              onTap: () => setState(
+                                () => _preferencesExpanded =
+                                    !_preferencesExpanded,
+                              ),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: AppSpacing.md,
+                                  vertical: AppSpacing.sm + 4,
+                                ),
+                                child: Row(
+                                  children: [
+                                    Icon(
+                                      Icons.tune_rounded,
+                                      size: 20,
+                                      color: colorScheme.primary,
+                                    ),
+                                    const SizedBox(width: AppSpacing.sm + 2),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            'Session preferences',
+                                            style: textTheme.labelLarge
+                                                ?.copyWith(
+                                                  fontWeight: FontWeight.w700,
+                                                ),
+                                          ),
+                                          const SizedBox(height: 2),
+                                          Text(
+                                            '${_capitalize(effectiveExperience)} · '
+                                            '$effectiveMinutes min · '
+                                            '${_capitalize(effectiveEnvironment)}',
+                                            style: textTheme.bodySmall
+                                                ?.copyWith(
+                                                  color: colorScheme
+                                                      .onSurfaceVariant,
+                                                ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    if (hasOverrides)
+                                      TextButton(
+                                        onPressed: _isSubmitting
+                                            ? null
+                                            : () {
+                                                setState(() {
+                                                  _overrideExperienceLevel =
+                                                      null;
+                                                  _overrideDailyMinutes = null;
+                                                  _overrideEnvironment = null;
+                                                });
+                                              },
+                                        child: const Text('Reset'),
+                                      ),
+                                    Icon(
+                                      _preferencesExpanded
+                                          ? Icons.expand_less_rounded
+                                          : Icons.expand_more_rounded,
+                                      color: colorScheme.onSurfaceVariant,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            if (_preferencesExpanded) ...[
+                              Divider(
+                                height: 1,
+                                color: colorScheme.outlineVariant,
+                              ),
+                              Padding(
+                                padding: AppSpacing.cardPadding,
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Pre-filled from your profile. Overrides '
+                                      'apply only to this pathway.',
+                                      style: textTheme.bodySmall?.copyWith(
+                                        color: colorScheme.onSurfaceVariant,
+                                      ),
+                                    ),
+                                    const SizedBox(height: AppSpacing.sm),
+                                    Text(
+                                      'Experience level',
+                                      style: textTheme.labelMedium?.copyWith(
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                    const SizedBox(height: AppSpacing.xs),
+                                    Wrap(
+                                      spacing: AppSpacing.sm,
+                                      runSpacing: AppSpacing.xs,
+                                      children: CreatePathwayScreen
+                                          .experienceLevels
+                                          .map((level) {
+                                            return ChoiceChip(
+                                              label: Text(_capitalize(level)),
+                                              visualDensity:
+                                                  VisualDensity.compact,
+                                              selected:
+                                                  effectiveExperience == level,
+                                              onSelected: _isSubmitting
+                                                  ? null
+                                                  : (_) => setState(
+                                                      () =>
+                                                          _overrideExperienceLevel =
+                                                              level,
+                                                    ),
+                                            );
+                                          })
+                                          .toList(),
+                                    ),
+                                    const SizedBox(height: AppSpacing.sm + 4),
+                                    Text(
+                                      'Daily available time',
+                                      style: textTheme.labelMedium?.copyWith(
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                    const SizedBox(height: AppSpacing.xs),
+                                    Wrap(
+                                      spacing: AppSpacing.sm,
+                                      runSpacing: AppSpacing.xs,
+                                      children: minuteChoices.map((minutes) {
+                                        return ChoiceChip(
+                                          label: Text('$minutes min'),
+                                          visualDensity: VisualDensity.compact,
+                                          selected: effectiveMinutes == minutes,
+                                          onSelected: _isSubmitting
+                                              ? null
+                                              : (_) => setState(
+                                                  () => _overrideDailyMinutes =
+                                                      minutes,
+                                                ),
+                                        );
+                                      }).toList(),
+                                    ),
+                                    const SizedBox(height: AppSpacing.sm + 4),
+                                    Text(
+                                      'Environment',
+                                      style: textTheme.labelMedium?.copyWith(
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                    const SizedBox(height: AppSpacing.xs),
+                                    Wrap(
+                                      spacing: AppSpacing.sm,
+                                      runSpacing: AppSpacing.xs,
+                                      children: CreatePathwayScreen
+                                          .environmentOptions
+                                          .map((env) {
+                                            return ChoiceChip(
+                                              label: Text(_capitalize(env)),
+                                              visualDensity:
+                                                  VisualDensity.compact,
+                                              selected:
+                                                  effectiveEnvironment == env,
+                                              onSelected: _isSubmitting
+                                                  ? null
+                                                  : (_) => setState(
+                                                      () =>
+                                                          _overrideEnvironment =
+                                                              env,
+                                                    ),
+                                            );
+                                          })
+                                          .toList(),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.md,
+                          vertical: AppSpacing.sm + 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: isDark
+                              ? AppColors.warningContainerDark
+                              : AppColors.warningContainerLight,
+                          borderRadius: BorderRadius.circular(
+                            AppSpacing.radiusMd,
+                          ),
+                          border: Border.all(
+                            color:
+                                (isDark
+                                        ? AppColors.warningDark
+                                        : AppColors.warning)
+                                    .withValues(alpha: 0.35),
+                          ),
+                        ),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Icon(
+                              Icons.info_outline_rounded,
+                              size: 18,
+                              color: isDark
+                                  ? AppColors.warningDark
+                                  : AppColors.warning,
+                            ),
+                            const SizedBox(width: AppSpacing.sm + 2),
+                            Expanded(
+                              child: Text(
+                                'BloomPath provides general wellness guidance '
+                                'and is not a substitute for professional '
+                                'medical advice, diagnosis or treatment.',
+                                style: textTheme.bodySmall?.copyWith(
+                                  height: 1.35,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(height: AppSpacing.lg),
-                FilledButton.icon(
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.md,
+                AppSpacing.xs,
+                AppSpacing.md,
+                AppSpacing.md,
+              ),
+              child: SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
                   onPressed: _isSubmitting
                       ? null
                       : () => _submit(
@@ -424,9 +536,9 @@ class _CreatePathwayScreenState extends ConsumerState<CreatePathwayScreen> {
                     _isSubmitting ? 'Starting...' : 'Generate My Pathway',
                   ),
                 ),
-              ],
+              ),
             ),
-          ),
+          ],
         ),
       ),
     );
