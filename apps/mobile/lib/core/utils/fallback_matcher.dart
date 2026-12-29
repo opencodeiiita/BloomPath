@@ -1,4 +1,3 @@
-import 'dart:collection';
 import 'dart:math' as math;
 
 import 'package:bloompath/models/roadmap.dart';
@@ -39,9 +38,8 @@ class FallbackMatchResult {
 /// Deterministic, UI-independent matcher that pairs natural-language goals
 /// with the closest reviewed [Roadmap] from `curatedTemplatesProvider`.
 class FallbackMatcher {
-  const FallbackMatcher({
-    this.confidenceThreshold = defaultConfidenceThreshold,
-  }) : assert(confidenceThreshold >= 0.0 && confidenceThreshold <= 1.0);
+  const FallbackMatcher({this.confidenceThreshold = defaultConfidenceThreshold})
+    : assert(confidenceThreshold >= 0.0 && confidenceThreshold <= 1.0);
 
   /// Minimum confidence required before returning a fallback roadmap.
   static const double defaultConfidenceThreshold = 0.30;
@@ -244,8 +242,8 @@ class FallbackMatcher {
 
     final promptTokens = _tokenizeNormalized(normalized);
     final categorySignals = <String, double>{};
-    final categoryReasons = <String, LinkedHashSet<String>>{};
-    final matchedKeywords = LinkedHashSet<String>();
+    final categoryReasons = <String, Set<String>>{};
+    final matchedKeywords = <String>{};
 
     for (final entry in categorySynonyms.entries) {
       final category = entry.key;
@@ -291,7 +289,7 @@ class FallbackMatcher {
       final templateTokens = _tokenizeNormalized(templateText).toSet();
 
       final categorySignal = categorySignals[templateCategory] ?? 0.0;
-      final tokenMatches = LinkedHashSet<String>();
+      final tokenMatches = <String>{};
 
       for (final token in promptTokens) {
         if (templateTokens.contains(token)) {
@@ -328,8 +326,7 @@ class FallbackMatcher {
         bestScore = totalScore;
         bestCategoryScore = categorySignal;
 
-        final templateKeywords = LinkedHashSet<String>()
-          ..addAll(tokenMatches);
+        final templateKeywords = <String>{}..addAll(tokenMatches);
         if (categorySignal > 0) {
           for (final kw in matchedKeywords) {
             if (categorySynonyms[templateCategory]?.contains(kw) ?? false) {
@@ -376,7 +373,7 @@ class FallbackMatcher {
 
   static void _addSignal(
     Map<String, double> signals,
-    Map<String, LinkedHashSet<String>> reasons,
+    Map<String, Set<String>> reasons,
     String category,
     double weight,
     String reason,
@@ -385,7 +382,7 @@ class FallbackMatcher {
     if (weight > existing) {
       signals[category] = weight;
     }
-    reasons.putIfAbsent(category, LinkedHashSet<String>.new).add(reason);
+    reasons.putIfAbsent(category, () => <String>{}).add(reason);
   }
 
   static String _buildTemplateCorpus(Roadmap template) {
@@ -422,7 +419,7 @@ class FallbackMatcher {
 
   static List<String> _tokenizeNormalized(String normalized) {
     if (normalized.isEmpty) return const <String>[];
-    final tokens = LinkedHashSet<String>();
+    final tokens = <String>{};
     for (final part in normalized.split(' ')) {
       if (part.isEmpty || _stopWords.contains(part)) continue;
       tokens.add(part);
