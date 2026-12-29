@@ -173,10 +173,6 @@ void main() {
 
         expect(find.text('Intermediate · 30 min · Gym'), findsOneWidget);
 
-        await tester.ensureVisible(find.text('Session preferences'));
-        await tester.tap(find.text('Session preferences'));
-        await tester.pumpAndSettle();
-
         final intermediateChip = tester.widget<ChoiceChip>(
           find.widgetWithText(ChoiceChip, 'Intermediate'),
         );

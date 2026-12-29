@@ -50,7 +50,7 @@ class _CreatePathwayScreenState extends ConsumerState<CreatePathwayScreen> {
   String? _overrideExperienceLevel;
   int? _overrideDailyMinutes;
   String? _overrideEnvironment;
-  bool _preferencesExpanded = false;
+  bool _preferencesExpanded = true;
   bool _isSubmitting = false;
 
   @override
