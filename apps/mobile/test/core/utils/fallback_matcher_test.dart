@@ -9,12 +9,13 @@ List<Roadmap> _loadActualCuratedTemplates() {
   final dir = Directory('assets/templates').existsSync()
       ? Directory('assets/templates')
       : Directory('../../content/templates');
-  final files = dir
-      .listSync()
-      .whereType<File>()
-      .where((f) => f.path.endsWith('.json'))
-      .toList()
-    ..sort((a, b) => a.path.compareTo(b.path));
+  final files =
+      dir
+          .listSync()
+          .whereType<File>()
+          .where((f) => f.path.endsWith('.json'))
+          .toList()
+        ..sort((a, b) => a.path.compareTo(b.path));
 
   return files.map((file) {
     final decoded = jsonDecode(file.readAsStringSync()) as Map<String, dynamic>;
@@ -33,14 +34,20 @@ void main() {
 
   group('FallbackMatcher', () {
     test('1. matches exact sleep category', () {
-      final result = matcher.match('I want to improve my sleep schedule', templates);
+      final result = matcher.match(
+        'I want to improve my sleep schedule',
+        templates,
+      );
       expect(result.hasMatch, isTrue);
       expect(result.roadmap?.categoryType, RoadmapCategory.sleep);
       expect(result.matchedCategories, contains('sleep'));
     });
 
     test('2. maps insomnia to sleep', () {
-      final result = matcher.match('Struggling with insomnia every night', templates);
+      final result = matcher.match(
+        'Struggling with insomnia every night',
+        templates,
+      );
       expect(result.hasMatch, isTrue);
       expect(result.roadmap?.categoryType, RoadmapCategory.sleep);
     });
@@ -58,19 +65,28 @@ void main() {
     });
 
     test('5. maps pimples to skincare', () {
-      final result = matcher.match('How to reduce pimples on my face', templates);
+      final result = matcher.match(
+        'How to reduce pimples on my face',
+        templates,
+      );
       expect(result.hasMatch, isTrue);
       expect(result.roadmap?.categoryType, RoadmapCategory.skincare);
     });
 
     test('6. maps workout to fitness', () {
-      final result = matcher.match('I want a daily home workout plan', templates);
+      final result = matcher.match(
+        'I want a daily home workout plan',
+        templates,
+      );
       expect(result.hasMatch, isTrue);
       expect(result.roadmap?.categoryType, RoadmapCategory.fitness);
     });
 
     test('7. maps gym to fitness', () {
-      final result = matcher.match('Starting a consistent gym routine', templates);
+      final result = matcher.match(
+        'Starting a consistent gym routine',
+        templates,
+      );
       expect(result.hasMatch, isTrue);
       expect(result.roadmap?.categoryType, RoadmapCategory.fitness);
     });
@@ -94,7 +110,10 @@ void main() {
     });
 
     test('11. maps desk to ergonomics', () {
-      final result = matcher.match('Fix my sitting posture at my desk', templates);
+      final result = matcher.match(
+        'Fix my sitting posture at my desk',
+        templates,
+      );
       expect(result.hasMatch, isTrue);
       expect(result.roadmap?.categoryType, RoadmapCategory.ergonomics);
     });
@@ -108,7 +127,10 @@ void main() {
     });
 
     test('13. normalizes punctuation and repeated spaces', () {
-      final noisy = matcher.match('  acne!!!   pimples??  skincare... ', templates);
+      final noisy = matcher.match(
+        '  acne!!!   pimples??  skincare... ',
+        templates,
+      );
       expect(noisy.hasMatch, isTrue);
       expect(noisy.roadmap?.categoryType, RoadmapCategory.skincare);
     });
@@ -160,18 +182,21 @@ void main() {
       expect(first.matchedKeywords, equals(second.matchedKeywords));
     });
 
-    test('19. handles ambiguous prompts without crashing or exceeding bounds', () {
-      final result = matcher.match(
-        'I feel tired at my desk and need better sleep and posture',
-        templates,
-      );
-      expect(result.hasMatch, isTrue);
-      expect(result.confidence, inInclusiveRange(0.0, 1.0));
-      expect(
-        result.roadmap?.categoryType,
-        anyOf(RoadmapCategory.sleep, RoadmapCategory.ergonomics),
-      );
-    });
+    test(
+      '19. handles ambiguous prompts without crashing or exceeding bounds',
+      () {
+        final result = matcher.match(
+          'I feel tired at my desk and need better sleep and posture',
+          templates,
+        );
+        expect(result.hasMatch, isTrue);
+        expect(result.confidence, inInclusiveRange(0.0, 1.0));
+        expect(
+          result.roadmap?.categoryType,
+          anyOf(RoadmapCategory.sleep, RoadmapCategory.ergonomics),
+        );
+      },
+    );
 
     test('20. selects the top-ranked template matching specific keywords', () {
       final result = matcher.match(

@@ -46,7 +46,8 @@ final List<Roadmap> _curatedFixtures = <Roadmap>[
     id: 'sleep-circadian-reset',
     title: 'Circadian Reset Plan',
     category: 'sleep',
-    description: 'Reset your sleep schedule with morning light and evening wind-down.',
+    description:
+        'Reset your sleep schedule with morning light and evening wind-down.',
     estimatedDurationWeeks: 2,
     safetyDisclaimer: 'General wellness guidance only.',
   ),
@@ -87,7 +88,10 @@ void main() {
       );
       await tester.pump();
 
-      expect(find.text('Building your personalized pathway...'), findsOneWidget);
+      expect(
+        find.text('Building your personalized pathway...'),
+        findsOneWidget,
+      );
       expect(find.text('Breathe in... Breathe out...'), findsOneWidget);
       expect(tester.takeException(), isNull);
 

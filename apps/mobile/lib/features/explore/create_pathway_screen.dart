@@ -383,8 +383,9 @@ class _CreatePathwayScreenState extends ConsumerState<CreatePathwayScreen> {
                         : AppColors.warningContainerLight,
                     borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
                     border: Border.all(
-                      color: (isDark ? AppColors.warningDark : AppColors.warning)
-                          .withValues(alpha: 0.35),
+                      color:
+                          (isDark ? AppColors.warningDark : AppColors.warning)
+                              .withValues(alpha: 0.35),
                     ),
                   ),
                   child: Row(

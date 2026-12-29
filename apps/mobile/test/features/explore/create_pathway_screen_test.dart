@@ -33,7 +33,8 @@ class _QuickAIService implements AIService {
       id: 'ai-test-1',
       title: 'Custom Plan: $goal',
       category: category ?? 'wellness',
-      description: 'Generated for $experienceLevel ($dailyAvailableMinutes min)',
+      description:
+          'Generated for $experienceLevel ($dailyAvailableMinutes min)',
     );
   }
 
@@ -83,7 +84,10 @@ void main() {
       await pumpCreateScreen(tester, theme: AppTheme.light);
       expect(find.text('Create Custom Pathway'), findsOneWidget);
       expect(find.text('Describe your wellness goal'), findsOneWidget);
-      expect(find.textContaining('not a substitute for professional medical'), findsOneWidget);
+      expect(
+        find.textContaining('not a substitute for professional medical'),
+        findsOneWidget,
+      );
       expect(find.text('0 / 300'), findsOneWidget);
       expect(tester.takeException(), isNull);
 
@@ -135,7 +139,10 @@ void main() {
       await tester.ensureVisible(find.text('Generate My Pathway'));
       await tester.tap(find.text('Generate My Pathway'));
       await tester.pumpAndSettle();
-      expect(find.text('Please keep your goal within 300 characters.'), findsOneWidget);
+      expect(
+        find.text('Please keep your goal within 300 characters.'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('starter chips populate field and update counter', (
@@ -153,28 +160,32 @@ void main() {
       expect(field.controller?.text, chipText);
     });
 
-    testWidgets('pre-fills profile preferences and overrides do not mutate profile', (
-      tester,
-    ) async {
-      const profile = UserProfile(
-        id: 'u1',
-        experienceLevel: 'intermediate',
-        dailyAvailableMinutes: 30,
-        environment: 'gym',
-      );
-      final container = await pumpCreateScreen(tester, profile: profile);
+    testWidgets(
+      'pre-fills profile preferences and overrides do not mutate profile',
+      (tester) async {
+        const profile = UserProfile(
+          id: 'u1',
+          experienceLevel: 'intermediate',
+          dailyAvailableMinutes: 30,
+          environment: 'gym',
+        );
+        final container = await pumpCreateScreen(tester, profile: profile);
 
-      final intermediateChip = tester.widget<ChoiceChip>(
-        find.widgetWithText(ChoiceChip, 'Intermediate'),
-      );
-      expect(intermediateChip.selected, isTrue);
+        final intermediateChip = tester.widget<ChoiceChip>(
+          find.widgetWithText(ChoiceChip, 'Intermediate'),
+        );
+        expect(intermediateChip.selected, isTrue);
 
-      await tester.ensureVisible(find.widgetWithText(ChoiceChip, 'Advanced'));
-      await tester.tap(find.widgetWithText(ChoiceChip, 'Advanced'));
-      await tester.pumpAndSettle();
+        await tester.ensureVisible(find.widgetWithText(ChoiceChip, 'Advanced'));
+        await tester.tap(find.widgetWithText(ChoiceChip, 'Advanced'));
+        await tester.pumpAndSettle();
 
-      expect(container.read(userProfileProvider)?.experienceLevel, 'intermediate');
-    });
+        expect(
+          container.read(userProfileProvider)?.experienceLevel,
+          'intermediate',
+        );
+      },
+    );
 
     testWidgets('valid prompt submits and navigates to AiGeneratingScreen', (
       tester,
