@@ -81,6 +81,9 @@ class PersistedPathway {
   int get completedTaskCount =>
       allTasks.where((task) => task.isCompleted).length;
 
+  /// Fraction of tasks completed, from 0.0 to 1.0.
+  double get progress => taskCount == 0 ? 0 : completedTaskCount / taskCount;
+
   PersistedPathway copyWith({
     String? id,
     String? uid,
@@ -135,6 +138,20 @@ abstract class PathwayPersistenceService {
   Future<void> archivePathway(String uid, String pathwayId);
 
   Future<void> deletePathway(String uid, String pathwayId);
+
+  /// Updates the lifecycle [status] of a pathway (pause / resume / archive).
+  Future<void> updatePathwayStatus(
+    String uid,
+    String pathwayId,
+    PathwayStatus status,
+  ) {
+    throw UnimplementedError('updatePathwayStatus is not implemented.');
+  }
+
+  /// Persists mutable fields of one [task] (completion, skip, reminder).
+  Future<void> updateTask(String uid, String pathwayId, Task task) {
+    throw UnimplementedError('updateTask is not implemented.');
+  }
 }
 
 class _FlattenedTaskDoc {
@@ -489,6 +506,53 @@ class FirestoreService implements PathwayPersistenceService {
   }
 
   @override
+  Future<void> updatePathwayStatus(
+    String uid,
+    String pathwayId,
+    PathwayStatus status,
+  ) async {
+    final cleanUid = uid.trim();
+    final cleanPathwayId = pathwayId.trim();
+    if (cleanUid.isEmpty || cleanPathwayId.isEmpty) {
+      throw ArgumentError('uid and pathwayId must not be empty.');
+    }
+
+    await _pathwaysRef(cleanUid).doc(cleanPathwayId).update(<String, dynamic>{
+      'status': status.name,
+      'updatedAt': FieldValue.serverTimestamp(),
+    });
+  }
+
+  @override
+  Future<void> updateTask(String uid, String pathwayId, Task task) async {
+    final cleanUid = uid.trim();
+    final cleanPathwayId = pathwayId.trim();
+    if (cleanUid.isEmpty || cleanPathwayId.isEmpty) {
+      throw ArgumentError('uid and pathwayId must not be empty.');
+    }
+
+    final tasksRef = _pathwaysRef(
+      cleanUid,
+    ).doc(cleanPathwayId).collection('tasks');
+    final snapshot = await tasksRef
+        .where('taskId', isEqualTo: task.taskId)
+        .limit(1)
+        .get();
+    if (snapshot.docs.isEmpty) {
+      throw StateError('Task "${task.taskId}" not found for pathway.');
+    }
+
+    final data = task.toJson()..['updatedAt'] = FieldValue.serverTimestamp();
+    if (task.completedAt == null) {
+      data['completedAt'] = FieldValue.delete();
+    }
+    if (task.customReminderTime == null) {
+      data['customReminderTime'] = FieldValue.delete();
+    }
+    await snapshot.docs.first.reference.update(data);
+  }
+
+  @override
   Future<void> deletePathway(String uid, String pathwayId) async {
     final cleanUid = uid.trim();
     final cleanPathwayId = pathwayId.trim();
@@ -650,6 +714,93 @@ class MockFirestoreService implements PathwayPersistenceService {
 
     if (!updated) {
       throw StateError('Pathway "$cleanPathwayId" not found for user.');
+    }
+
+    await _writeRecords(cleanUid, records);
+    _notify(cleanUid, records);
+  }
+
+  @override
+  Future<void> updatePathwayStatus(
+    String uid,
+    String pathwayId,
+    PathwayStatus status,
+  ) async {
+    final cleanUid = uid.trim();
+    final cleanPathwayId = pathwayId.trim();
+    if (cleanUid.isEmpty || cleanPathwayId.isEmpty) {
+      throw ArgumentError('uid and pathwayId must not be empty.');
+    }
+
+    final records = await _readRecords(cleanUid);
+    var updated = false;
+    final nowIso = _clock().toIso8601String();
+
+    for (final record in records) {
+      final pathwayMap = record['pathway'];
+      if (pathwayMap is Map && pathwayMap['id'] == cleanPathwayId) {
+        pathwayMap['status'] = status.name;
+        pathwayMap['updatedAt'] = nowIso;
+        updated = true;
+        break;
+      }
+    }
+
+    if (!updated) {
+      throw StateError('Pathway "$cleanPathwayId" not found for user.');
+    }
+
+    await _writeRecords(cleanUid, records);
+    _notify(cleanUid, records);
+  }
+
+  @override
+  Future<void> updateTask(String uid, String pathwayId, Task task) async {
+    final cleanUid = uid.trim();
+    final cleanPathwayId = pathwayId.trim();
+    if (cleanUid.isEmpty || cleanPathwayId.isEmpty) {
+      throw ArgumentError('uid and pathwayId must not be empty.');
+    }
+
+    final records = await _readRecords(cleanUid);
+    var updated = false;
+    final nowIso = _clock().toIso8601String();
+
+    for (final record in records) {
+      final pathwayMap = record['pathway'];
+      if (pathwayMap is! Map || pathwayMap['id'] != cleanPathwayId) {
+        continue;
+      }
+      final tasksRaw = record['tasks'];
+      if (tasksRaw is! List) break;
+      for (var i = 0; i < tasksRaw.length; i++) {
+        final taskMap = tasksRaw[i];
+        if (taskMap is Map && taskMap['taskId'] == task.taskId) {
+          final merged = Map<String, dynamic>.from(taskMap)
+            ..addAll(task.toJson())
+            ..['pathwayId'] = cleanPathwayId
+            ..['updatedAt'] = nowIso;
+          if (task.completedAt == null) merged.remove('completedAt');
+          if (task.customReminderTime == null) {
+            merged.remove('customReminderTime');
+          }
+          tasksRaw[i] = merged;
+          updated = true;
+          break;
+        }
+      }
+      if (updated) {
+        pathwayMap['updatedAt'] = nowIso;
+        pathwayMap['completedTaskCount'] = tasksRaw
+            .whereType<Map>()
+            .where((t) => t['isCompleted'] == true)
+            .length;
+      }
+      break;
+    }
+
+    if (!updated) {
+      throw StateError('Task "${task.taskId}" not found for pathway.');
     }
 
     await _writeRecords(cleanUid, records);
