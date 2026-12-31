@@ -8,6 +8,7 @@ import 'package:bloompath/features/explore/explore_screen.dart';
 import 'package:bloompath/features/onboarding/onboarding_screen.dart';
 import 'package:bloompath/features/profile/profile_screen.dart';
 import 'package:bloompath/features/progress/progress_screen.dart';
+import 'package:bloompath/features/roadmap/roadmap_detail_screen.dart';
 import 'package:bloompath/features/roadmap/roadmap_screen.dart';
 import 'package:bloompath/features/splash/splash_screen.dart';
 import 'package:bloompath/providers/auth_provider.dart';
@@ -97,6 +98,16 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: '/pathways',
                 builder: (context, state) => const RoadmapScreen(),
+                routes: [
+                  GoRoute(
+                    path: 'detail/:pathwayId',
+                    builder: (context, state) => RoadmapDetailScreen(
+                      pathwayId: state.pathParameters['pathwayId'] ?? '',
+                      highlightTaskId:
+                          state.uri.queryParameters['highlightTaskId'],
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
