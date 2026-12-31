@@ -13,7 +13,7 @@ def c(t):
     g.get_by_text(t,exact=False).first.click(timeout=10000)
     g.wait_for_timeout(2000)
 c('Create account')
-for y,txt in [(158,'maya@bloompath.app'),(193,'bloom123'),(228,'bloom123')]:
+for y,txt in [(158,'maya@bloompath.app'),(210,'bloom123'),(275,'bloom123')]:
     g.mouse.click(195,y)
     g.wait_for_timeout(800)
     g.keyboard.type(txt)
