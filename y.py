@@ -18,12 +18,15 @@ for y,txt in [(158,'maya@bloompath.app'),(210,'bloom123'),(275,'bloom123')]:
     g.wait_for_timeout(800)
     g.keyboard.type(txt)
     g.wait_for_timeout(500)
-g.screenshot(path='/tmp/debug-filled.png')
 c('Sign up')
-print('AFTER',g.url)
+[c(t) for t in ['Sleep','Next','Next','Start My Journey']]
+g.screenshot(path='/tmp/debug-dash.png')
 print(g.inner_text('body')[:2000])
-[c(t) for t in ['Sleep','Next','Next','Start My Journey','Explore']]
+g.mouse.click(117,800)
 g.wait_for_timeout(3000)
+g.screenshot(path='/tmp/debug-explore.png')
+print('EXPLORE',g.url)
+print(g.inner_text('body')[:2000])
 c('Create Custom')
 c('Fix 3 am sleep')
 g.mouse.wheel(0,1200)
