@@ -40,6 +40,10 @@ void main() {
     expect(find.text('Progress'), findsOneWidget);
     expect(find.text('Profile'), findsOneWidget);
 
+    expect(find.text('No active pathways yet'), findsOneWidget);
+
+    await tester.tap(find.text('Progress'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Tab state check-ins: 0'));
     await tester.pumpAndSettle();
     expect(find.text('Tab state check-ins: 1'), findsOneWidget);
@@ -48,7 +52,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Create Custom AI Pathway'), findsOneWidget);
 
-    await tester.tap(find.text('Dashboard').last);
+    await tester.tap(find.text('Progress'));
     await tester.pumpAndSettle();
     expect(find.text('Tab state check-ins: 1'), findsOneWidget);
   });

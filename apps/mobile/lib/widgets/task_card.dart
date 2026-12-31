@@ -11,6 +11,7 @@ class TaskCard extends StatelessWidget {
     required this.isCompleted,
     required this.isSkipped,
     this.onToggle,
+    this.trailing,
   });
 
   final String title;
@@ -20,6 +21,7 @@ class TaskCard extends StatelessWidget {
   final bool isCompleted;
   final bool isSkipped;
   final VoidCallback? onToggle;
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
@@ -129,6 +131,10 @@ class TaskCard extends StatelessWidget {
                             isCompleted: showCompleted,
                             isDark: isDark,
                           ),
+                        ],
+                        if (trailing != null) ...[
+                          const SizedBox(width: 4),
+                          trailing!,
                         ],
                       ],
                     ),
