@@ -15,6 +15,7 @@ class Task {
     this.customReminderTime,
     this.completedAt,
     this.isCompleted = false,
+    this.isSkipped = false,
     this.safetyNote,
     this.sets,
     this.repetitions,
@@ -36,6 +37,7 @@ class Task {
   final String? customReminderTime;
   final DateTime? completedAt;
   final bool isCompleted;
+  final bool isSkipped;
   final String? safetyNote;
   final int? sets;
   final int? repetitions;
@@ -63,6 +65,7 @@ class Task {
       customReminderTime: _asNullableString(json['customReminderTime']),
       completedAt: completedAt,
       isCompleted: json['isCompleted'] as bool? ?? completedAt != null,
+      isSkipped: json['isSkipped'] as bool? ?? false,
       safetyNote: _asNullableString(json['safetyNote'] ?? json['safetyNotes']),
       sets: _asInt(json['sets']),
       repetitions: _asInt(json['repetitions']),
@@ -87,6 +90,7 @@ class Task {
       if (customReminderTime != null) 'customReminderTime': customReminderTime,
       if (completedAt != null) 'completedAt': completedAt!.toIso8601String(),
       'isCompleted': isCompleted,
+      'isSkipped': isSkipped,
       if (safetyNote != null) 'safetyNote': safetyNote,
       if (sets != null) 'sets': sets,
       if (repetitions != null) 'repetitions': repetitions,
@@ -114,6 +118,7 @@ class Task {
     DateTime? completedAt,
     bool clearCompletedAt = false,
     bool? isCompleted,
+    bool? isSkipped,
     String? safetyNote,
     int? sets,
     int? repetitions,
@@ -141,6 +146,7 @@ class Task {
           : (customReminderTime ?? this.customReminderTime),
       completedAt: clearCompletedAt ? null : (completedAt ?? this.completedAt),
       isCompleted: isCompleted ?? this.isCompleted,
+      isSkipped: isSkipped ?? this.isSkipped,
       safetyNote: safetyNote ?? this.safetyNote,
       sets: sets ?? this.sets,
       repetitions: repetitions ?? this.repetitions,
@@ -167,6 +173,7 @@ class Task {
         other.customReminderTime == customReminderTime &&
         other.completedAt == completedAt &&
         other.isCompleted == isCompleted &&
+        other.isSkipped == isSkipped &&
         other.safetyNote == safetyNote &&
         other.sets == sets &&
         other.repetitions == repetitions &&
@@ -190,6 +197,7 @@ class Task {
     customReminderTime,
     completedAt,
     isCompleted,
+    isSkipped,
     safetyNote,
     sets,
     repetitions,
