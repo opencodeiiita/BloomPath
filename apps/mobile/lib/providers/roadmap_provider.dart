@@ -57,6 +57,23 @@ class RoadmapState {
         pathways.where((pathway) => pathway.status == PathwayStatus.completed),
       );
 
+  /// Completed and archived pathways shown together in the third tab.
+  List<PersistedPathway> get completedArchivedPathways =>
+      List<PersistedPathway>.unmodifiable(
+        pathways.where(
+          (pathway) =>
+              pathway.status == PathwayStatus.completed ||
+              pathway.status == PathwayStatus.archived,
+        ),
+      );
+
+  PersistedPathway? pathwayById(String pathwayId) {
+    for (final pathway in pathways) {
+      if (pathway.id == pathwayId) return pathway;
+    }
+    return null;
+  }
+
   List<Task> get activeTasks => List<Task>.unmodifiable(
     activePathways.expand((pathway) => pathway.allTasks),
   );
@@ -238,6 +255,109 @@ class RoadmapNotifier extends Notifier<RoadmapState> {
       );
       rethrow;
     }
+  }
+
+  /// Pauses, resumes, archives, or completes [pathwayId] and persists it.
+  Future<void> setPathwayStatus(String pathwayId, PathwayStatus status) async {
+    final uid = _requireSignedInUid();
+    final service = ref.read(firestoreServiceProvider);
+
+    state = state.copyWith(isMutating: true, clearError: true);
+    try {
+      await service.updatePathwayStatus(uid, pathwayId, status);
+      final now = DateTime.now().toUtc();
+      state = state.copyWith(
+        pathways: List<PersistedPathway>.unmodifiable(
+          state.pathways.map(
+            (item) => item.id == pathwayId
+                ? item.copyWith(status: status, updatedAt: now)
+                : item,
+          ),
+        ),
+        isMutating: false,
+        clearError: true,
+      );
+    } catch (error) {
+      state = state.copyWith(
+        isMutating: false,
+        errorMessage: _friendlyError(
+          error,
+          fallback: 'Could not update pathway status.',
+        ),
+      );
+      rethrow;
+    }
+  }
+
+  Future<void> pausePathway(String pathwayId) =>
+      setPathwayStatus(pathwayId, PathwayStatus.paused);
+
+  Future<void> resumePathway(String pathwayId) =>
+      setPathwayStatus(pathwayId, PathwayStatus.active);
+
+  /// Persists one updated [task] inside [pathwayId] and refreshes state.
+  Future<void> updateTask(String pathwayId, Task task) async {
+    final uid = _requireSignedInUid();
+    final service = ref.read(firestoreServiceProvider);
+
+    state = state.copyWith(isMutating: true, clearError: true);
+    try {
+      await service.updateTask(uid, pathwayId, task);
+      final now = DateTime.now().toUtc();
+      state = state.copyWith(
+        pathways: List<PersistedPathway>.unmodifiable(
+          state.pathways.map((item) {
+            if (item.id != pathwayId) return item;
+            final phases = item.roadmap.phases
+                .map(
+                  (phase) => phase.copyWith(
+                    tasks: phase.tasks
+                        .map((t) => t.taskId == task.taskId ? task : t)
+                        .toList(),
+                  ),
+                )
+                .toList();
+            return item.copyWith(
+              roadmap: item.roadmap.copyWith(phases: phases),
+              updatedAt: now,
+            );
+          }),
+        ),
+        isMutating: false,
+        clearError: true,
+      );
+    } catch (error) {
+      state = state.copyWith(
+        isMutating: false,
+        errorMessage: _friendlyError(error, fallback: 'Could not update task.'),
+      );
+      rethrow;
+    }
+  }
+
+  /// Marks a task complete (or not) and persists the change.
+  Future<void> setTaskCompleted(String pathwayId, Task task, bool completed) {
+    return updateTask(
+      pathwayId,
+      task.copyWith(
+        isCompleted: completed,
+        isSkipped: completed ? false : task.isSkipped,
+        completedAt: completed ? DateTime.now().toUtc() : null,
+        clearCompletedAt: !completed,
+      ),
+    );
+  }
+
+  /// Marks a task skipped (or not) and persists the change.
+  Future<void> setTaskSkipped(String pathwayId, Task task, bool skipped) {
+    return updateTask(
+      pathwayId,
+      task.copyWith(
+        isSkipped: skipped,
+        isCompleted: skipped ? false : task.isCompleted,
+        clearCompletedAt: skipped,
+      ),
+    );
   }
 
   /// Re-fetches all persisted pathways for the active user.
