@@ -6,7 +6,6 @@ b=p.chromium.launch()
 g=b.new_page(viewport={'width':390,'height':844})
 g.goto('http://localhost:8000/')
 g.wait_for_timeout(10000)
-g.screenshot(path='/tmp/debug-auth.png')
 g.evaluate("document.querySelector('flt-semantics-placeholder').click()")
 g.wait_for_timeout(2000)
 def c(t):
@@ -14,8 +13,7 @@ def c(t):
     g.get_by_text(t,exact=False).first.click(timeout=10000)
     g.wait_for_timeout(2000)
 c('Create account')
-g.screenshot(path='/tmp/debug-signup.png')
-for y,txt in [(464,'maya@bloompath.app'),(549,'bloom123'),(633,'bloom123')]:
+for y,txt in [(158,'maya@bloompath.app'),(193,'bloom123'),(228,'bloom123')]:
     g.mouse.click(195,y)
     g.wait_for_timeout(800)
     g.keyboard.type(txt)
@@ -24,7 +22,6 @@ g.screenshot(path='/tmp/debug-filled.png')
 c('Sign up')
 print('AFTER',g.url)
 print(g.inner_text('body')[:2000])
-g.screenshot(path='/tmp/debug-after.png')
 [c(t) for t in ['Sleep','Next','Next','Start My Journey','Explore']]
 g.wait_for_timeout(3000)
 c('Create Custom')
