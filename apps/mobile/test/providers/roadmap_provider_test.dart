@@ -123,6 +123,35 @@ void main() {
           'Hydration Habit',
         );
 
+        final notifier = reloadedContainer.read(roadmapProvider.notifier);
+        await notifier.pausePathway(saved.id);
+        expect(reloadedContainer.read(roadmapProvider).activeTasks, isEmpty);
+        expect(
+          reloadedContainer
+              .read(roadmapProvider)
+              .pausedPathways
+              .single
+              .allTasks,
+          saved.allTasks,
+        );
+        final persistedPaused = await reloadedContainer
+            .read(firestoreServiceProvider)
+            .fetchPathways(saved.uid);
+        expect(persistedPaused.single.status, PathwayStatus.paused);
+        expect(persistedPaused.single.allTasks, saved.allTasks);
+
+        await notifier.resumePathway(saved.id);
+        expect(
+          reloadedContainer.read(roadmapProvider).activeTasks,
+          hasLength(2),
+        );
+        expect(reloadedContainer.read(roadmapProvider).pausedPathways, isEmpty);
+        final persistedActive = await reloadedContainer
+            .read(firestoreServiceProvider)
+            .fetchPathways(saved.uid);
+        expect(persistedActive.single.status, PathwayStatus.active);
+        expect(persistedActive.single.allTasks, saved.allTasks);
+
         // Archive keeps tasks intact while moving pathway out of activePathways.
         await reloadedContainer
             .read(roadmapProvider.notifier)

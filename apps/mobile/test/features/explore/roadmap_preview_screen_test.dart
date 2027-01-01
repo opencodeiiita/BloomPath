@@ -104,6 +104,13 @@ class _DelayedOrFailingPersistenceService implements PathwayPersistenceService {
   Future<void> archivePathway(String uid, String pathwayId) async {}
 
   @override
+  Future<void> updatePathwayStatus(
+    String uid,
+    String pathwayId,
+    PathwayStatus status,
+  ) async {}
+
+  @override
   Future<void> deletePathway(String uid, String pathwayId) async {}
 
   @override

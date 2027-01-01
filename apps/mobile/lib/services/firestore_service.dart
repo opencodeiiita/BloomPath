@@ -134,6 +134,12 @@ abstract class PathwayPersistenceService {
 
   Future<void> archivePathway(String uid, String pathwayId);
 
+  Future<void> updatePathwayStatus(
+    String uid,
+    String pathwayId,
+    PathwayStatus status,
+  );
+
   Future<void> deletePathway(String uid, String pathwayId);
 }
 
@@ -475,7 +481,15 @@ class FirestoreService implements PathwayPersistenceService {
   }
 
   @override
-  Future<void> archivePathway(String uid, String pathwayId) async {
+  Future<void> archivePathway(String uid, String pathwayId) =>
+      updatePathwayStatus(uid, pathwayId, PathwayStatus.archived);
+
+  @override
+  Future<void> updatePathwayStatus(
+    String uid,
+    String pathwayId,
+    PathwayStatus status,
+  ) async {
     final cleanUid = uid.trim();
     final cleanPathwayId = pathwayId.trim();
     if (cleanUid.isEmpty || cleanPathwayId.isEmpty) {
@@ -483,7 +497,7 @@ class FirestoreService implements PathwayPersistenceService {
     }
 
     await _pathwaysRef(cleanUid).doc(cleanPathwayId).update(<String, dynamic>{
-      'status': PathwayStatus.archived.name,
+      'status': status.name,
       'updatedAt': FieldValue.serverTimestamp(),
     });
   }
@@ -627,7 +641,15 @@ class MockFirestoreService implements PathwayPersistenceService {
   }
 
   @override
-  Future<void> archivePathway(String uid, String pathwayId) async {
+  Future<void> archivePathway(String uid, String pathwayId) =>
+      updatePathwayStatus(uid, pathwayId, PathwayStatus.archived);
+
+  @override
+  Future<void> updatePathwayStatus(
+    String uid,
+    String pathwayId,
+    PathwayStatus status,
+  ) async {
     final cleanUid = uid.trim();
     final cleanPathwayId = pathwayId.trim();
     if (cleanUid.isEmpty || cleanPathwayId.isEmpty) {
@@ -641,7 +663,7 @@ class MockFirestoreService implements PathwayPersistenceService {
     for (final record in records) {
       final pathwayMap = record['pathway'];
       if (pathwayMap is Map && pathwayMap['id'] == cleanPathwayId) {
-        pathwayMap['status'] = PathwayStatus.archived.name;
+        pathwayMap['status'] = status.name;
         pathwayMap['updatedAt'] = nowIso;
         updated = true;
         break;
